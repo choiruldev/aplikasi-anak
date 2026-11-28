@@ -8,5 +8,4 @@ dev-dist
 *.local
 .env
 .env.*
-scripts/.gemini_voice_state.json
 *.tsbuildinfo

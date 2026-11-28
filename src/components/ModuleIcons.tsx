@@ -388,22 +388,9 @@ export const HeartIcon: React.FC<IconProps> = ({ size = 16, filled = false }) =>
   </svg>
 );
 
-export const FlameIcon: React.FC<IconProps> = ({ size = 16 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M13 2s4 3.5 4 8a5 5 0 0 1-10 0c0-2 .8-3.8 2-5 0 2 1.2 3 2.3 3 0-2.5.7-4.5 1.7-6Zm-1 19a7 7 0 0 0 7-7c0-2-.7-4.2-2-6 .2 2.4-1.1 4.2-2.6 4.2-.8 0-1.4-.5-1.7-1.2-1.5 1.1-2.7 2.8-2.7 5A5 5 0 0 0 12 21Z" />
-  </svg>
-);
-
 export const MoonIcon: React.FC<IconProps> = ({ size = 16 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
     <path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-  </svg>
-);
-
-export const SunIcon: React.FC<IconProps> = ({ size = 16 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <circle cx="12" cy="12" r="4.5" stroke="currentColor" strokeWidth="2" />
-    <path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
   </svg>
 );
 

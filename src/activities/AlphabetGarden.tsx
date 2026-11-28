@@ -4,8 +4,10 @@ import {
   playBubblePop,
   playGentlePop,
   playNote,
+  playRealAnimalSfx,
   playSuccessChime,
   playVoice,
+  preloadAnimalSfx,
   preloadVoices,
   stopVoice,
   type VoiceClipId
@@ -50,6 +52,16 @@ const ALPHABET_LIST: AlphabetItem[] = [
   { letter: 'Z', word: 'Zebra', voiceId: 'letter-z', color: '#37474F', bgTint: '#ECEFF1', emoji: '🦓' }
 ];
 
+const LETTER_ANIMAL_SFX: Record<string, string> = {
+  B: 'duck',
+  D: 'sheep',
+  E: 'bird',
+  G: 'elephant',
+  H: 'lion',
+  K: 'cat',
+  S: 'cow'
+};
+
 const LETTER_PACKS: Array<{ id: string; label: string; letters: string[] }> = [
   { id: 'vokal', label: 'Vokal', letters: ['A', 'I', 'U', 'E', 'O'] },
   { id: 'ae', label: 'A–E', letters: ['A', 'B', 'C', 'D', 'E'] },
@@ -79,6 +91,7 @@ export function AlphabetGarden({ onComplete }: { onComplete: (stickerId: string)
 
   useEffect(() => {
     preloadVoices(['alphabet-intro', 'alphabet-done', ...ALPHABET_LIST.map((i) => i.voiceId)]);
+    preloadAnimalSfx(Object.values(LETTER_ANIMAL_SFX));
     playVoice('alphabet-intro', 80);
     return () => stopVoice();
   }, []);
@@ -87,7 +100,13 @@ export function AlphabetGarden({ onComplete }: { onComplete: (stickerId: string)
     playGentlePop();
     triggerHaptic('tap');
     setSelectedLetter(item.letter);
-    playVoice(item.voiceId, 80);
+    const sfxId = LETTER_ANIMAL_SFX[item.letter];
+    if (sfxId) {
+      playRealAnimalSfx(sfxId);
+      playVoice(item.voiceId, 680);
+    } else {
+      playVoice(item.voiceId, 80);
+    }
     setLearnedSet((prev) => {
       const next = new Set(prev);
       next.add(item.letter);

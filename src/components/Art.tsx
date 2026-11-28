@@ -314,14 +314,6 @@ export function IconSpeaker({ size = 24 }: { size?: number }): JSX.Element {
   );
 }
 
-export function IconHome({ size = 24 }: { size?: number }): JSX.Element {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M3.5 10.8L12 3.8L20.5 10.8V19.5C20.5 20.1 20.1 20.5 19.5 20.5H14.5V14.5H9.5V20.5H4.5C3.9 20.5 3.5 20.1 3.5 19.5V10.8Z" fill="currentColor" />
-    </svg>
-  );
-}
-
 export function IconStar({ size = 22, filled = true }: { size?: number; filled?: boolean }): JSX.Element {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -341,48 +333,6 @@ export function IconLock({ size = 20 }: { size?: number }): JSX.Element {
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <rect x="5" y="10.5" width="14" height="10.5" rx="2.5" stroke="currentColor" strokeWidth="2" />
       <path d="M8 10.5V7.5C8 5.3 9.8 3.5 12 3.5C14.2 3.5 16 5.3 16 7.5V10.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-export function IconPalette({ size = 24 }: { size?: number }): JSX.Element {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M12 3C6.48 3 2 7.03 2 12C2 16.42 5.58 20 10 20C10.55 20 11 19.55 11 19C11 18.75 10.9 18.52 10.74 18.34C10.58 18.15 10.5 17.9 10.5 17.65C10.5 16.55 11.4 15.65 12.5 15.65H14C17.87 15.65 21 12.52 21 8.65C21 5.53 17 3 12 3Z"
-        fill="#E89F1C"
-        stroke="#182421"
-        strokeWidth="1.8"
-      />
-      <circle cx="6.5" cy="11.5" r="1.5" fill="#D94848" />
-      <circle cx="9.5" cy="7.5" r="1.5" fill="#2978B5" />
-      <circle cx="14.5" cy="7.5" r="1.5" fill="#2B9361" />
-      <circle cx="17.5" cy="11.5" r="1.5" fill="#9C44D9" />
-    </svg>
-  );
-}
-
-export function IconPuzzle({ size = 24 }: { size?: number }): JSX.Element {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M19 13H17V9C17 7.9 16.1 7 15 7H11V5C11 3.9 10.1 3 9 3C7.9 3 7 3.9 7 5V7H5C3.9 7 3 7.9 3 9V11H5C6.1 11 7 11.9 7 13C7 14.1 6.1 15 5 15H3V19C3 20.1 3.9 21 5 21H9V19C9 17.9 9.9 17 11 17C12.1 17 13 17.9 13 19V21H15C16.1 21 17 20.1 17 19V17H19C20.1 17 21 16.1 21 15C21 13.9 20.1 13 19 13Z"
-        fill="#2B9361"
-        stroke="#182421"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-export function IconBalloon({ size = 24 }: { size?: number }): JSX.Element {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <ellipse cx="12" cy="9.5" rx="7" ry="8.5" fill="#D94848" stroke="#182421" strokeWidth="1.8" />
-      <polygon points="12,18 10,20.5 14,20.5" fill="#D94848" stroke="#182421" strokeWidth="1.5" />
-      <path d="M12 20.5C11.5 22 13 23 12 24" stroke="#182421" strokeWidth="1.6" strokeLinecap="round" />
-      <ellipse cx="9" cy="6" rx="2" ry="3.5" fill="#FFFFFF" fillOpacity="0.45" />
     </svg>
   );
 }

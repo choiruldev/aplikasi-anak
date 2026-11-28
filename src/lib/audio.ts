@@ -6,8 +6,6 @@
 import { PHRASE_VOICE_MAP } from '../data/phraseVoiceMap.ts';
 
 export type VoiceClipId =
-  | 'sensory-intro'
-  | 'sensory-animals-tab'
   | 'sensory-xylo-tab'
   | 'animal-cat'
   | 'animal-cow'
@@ -30,14 +28,7 @@ export type VoiceClipId =
   | 'color-toddler-biru'
   | 'color-toddler-jingga'
   | 'color-toddler-ungu'
-  | 'color-toddler-pink'
   | 'color-toddler-done'
-  | 'color-do'
-  | 'color-re'
-  | 'color-mi'
-  | 'color-fa'
-  | 'color-sol'
-  | 'color-la'
   | 'shapes-intro'
   | 'shapes-new-board'
   | 'shapes-done'
@@ -143,7 +134,6 @@ export type VoiceClipId =
   | 'balloon-intro'
   | 'balloon-camera-on'
   | 'balloon-touch-mode'
-  | 'balloon-pop-great'
   | 'balloon-done';
 
 let ctx: AudioContext | null = null;
@@ -479,7 +469,7 @@ export function playNote(freq: number, duration = 0.38, volume = 0.24): void {
   overtone.stop(now + 0.07);
 }
 
-export const SCALE_NOTES = [261.63, 293.66, 329.63, 349.23, 392.0, 440.0, 493.88, 523.25];
+const SCALE_NOTES = [261.63, 293.66, 329.63, 349.23, 392.0, 440.0, 493.88, 523.25];
 
 export function playStepNote(stepIndex: number): void {
   const nowMs = performance.now();
@@ -572,7 +562,7 @@ export function playHarmonicGlide(normalizedY: number): void {
   playNote(freq, 0.28, 0.18);
 }
 
-export function playAnimalMotif(animalId: string): void {
+function playAnimalMotif(animalId: string): void {
   if (!soundOn) return;
   const m = getMaster();
   if (!m) return;

@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """
-Auto-split a single free-tier ElevenLabs Web App MP3 export (using native Indonesian voices
-like Putri Maharani / Honeypie / Velora) into individual normalized Cilukba voice clips!
+Auto-split free-tier ElevenLabs Web App MP3 exports (using native Indonesian voices
+like Putri Maharani / Honeypie / Velora) into individual normalized Cilukba voice clips
+covering ALL 21 games (~5,500 chars total — 100% fits inside 1 FREE 10,000-char quota!).
 
 Usage:
-  1. Print copy-paste text for ElevenLabs Web App:
+  1. Print copy-paste text for any pack:
+       python3 scripts/split_elevenlabs_batch.py --list
        python3 scripts/split_elevenlabs_batch.py --print cilukba
 
-  2. Generate & download 1 MP3 from https://elevenlabs.io/app/speech-synthesis/text-to-speech
-     (select Indonesian Female voice: Putri Maharani or Honeypie, model: Eleven Multilingual v2).
+  2. Generate & download MP3 from https://elevenlabs.io/app/speech-synthesis/text-to-speech
+     (Voice: Putri Maharani or Honeypie, Model: Eleven Multilingual v2).
 
-  3. Split that downloaded MP3 automatically into public/voices/*.mp3:
+  3. Split downloaded MP3 automatically into public/voices/*.mp3:
        python3 scripts/split_elevenlabs_batch.py --pack cilukba --input ~/Downloads/ElevenLabs_*.mp3
 """
 
@@ -24,7 +26,7 @@ from typing import Dict, List, Tuple
 ROOT_DIR = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT_DIR / "public" / "voices"
 
-# Each pack maps ordered segments to (output_clip_id, spoken_text, extra_alias_ids)
+# Format: pack_name -> list of (primary_clip_id, spoken_text, alias_clip_ids)
 PACKS: Dict[str, List[Tuple[str, str, List[str]]]] = {
     "cilukba": [
         ("phrase-peek-ciluk", "Ciluuuk...", []),
@@ -40,26 +42,61 @@ PACKS: Dict[str, List[Tuple[str, str, List[str]]]] = {
         ("phrase-peek-ba-chick", "Baaa! Ini anak ayam!", ["phrase-peek-chick"]),
     ],
     "colors_numbers": [
-        ("color-toddler-intro", "Ayo main warna!", []),
+        ("color-toddler-intro", "Ayo main warna!", ["coloring-intro"]),
         ("color-toddler-merah", "Merah!", ["color-palette-merah"]),
         ("color-toddler-kuning", "Kuning!", ["color-palette-kuning"]),
         ("color-toddler-hijau", "Hijau!", ["color-palette-hijau"]),
         ("color-toddler-biru", "Biru!", ["color-palette-biru"]),
         ("color-toddler-jingga", "Jingga!", ["color-palette-jingga"]),
         ("color-toddler-ungu", "Ungu!", ["color-palette-ungu"]),
-        ("color-toddler-pink", "Merah muda!", ["color-palette-pink"]),
+        ("color-palette-pink", "Merah muda!", []),
         ("color-palette-cokelat", "Cokelat!", []),
-        ("color-toddler-done", "Hore! Pintar sekali!", ["coloring-done", "shapes-done", "puzzle-done"]),
-        ("count-1", "Satu!", ["number-1"]),
-        ("count-2", "Dua!", ["number-2"]),
-        ("count-3", "Tiga!", ["number-3"]),
-        ("count-4", "Empat!", ["number-4"]),
-        ("count-5", "Lima!", ["number-5"]),
-        ("count-6", "Enam!", ["number-6"]),
-        ("count-7", "Tujuh!", ["number-7"]),
-        ("count-8", "Delapan!", ["number-8"]),
-        ("count-9", "Sembilan!", ["number-9"]),
-        ("count-10", "Sepuluh!", ["number-10"]),
+        ("phrase-mix-jingga", "Merah ditambah kuning jadi jingga!", []),
+        ("phrase-mix-hijau", "Biru ditambah kuning jadi hijau!", []),
+        ("phrase-mix-ungu", "Merah ditambah biru jadi ungu!", []),
+        ("color-toddler-done", "Hore! Pintar sekali!", ["coloring-done", "shapes-done", "puzzle-done", "balloon-done", "trace-done", "motor-done"]),
+        ("numbers-intro", "Yuk kita berhitung satu sampai sepuluh!", []),
+        ("count-1", "Satu!", ["number-1", "phrase-math-1"]),
+        ("count-2", "Dua!", ["number-2", "phrase-math-2"]),
+        ("count-3", "Tiga!", ["number-3", "phrase-math-3"]),
+        ("count-4", "Empat!", ["number-4", "phrase-math-4"]),
+        ("count-5", "Lima!", ["number-5", "phrase-math-5"]),
+        ("count-6", "Enam!", ["number-6", "phrase-math-6"]),
+        ("count-7", "Tujuh!", ["number-7", "phrase-math-7"]),
+        ("count-8", "Delapan!", ["number-8", "phrase-math-8"]),
+        ("count-9", "Sembilan!", ["number-9", "phrase-math-9"]),
+        ("count-10", "Sepuluh!", ["number-10", "phrase-math-10"]),
+        ("numbers-done", "Hore! Kamu sudah pintar berhitung!", []),
+    ],
+    "alphabet": [
+        ("alphabet-intro", "Yuk kita mengenal huruf A sampai Z!", []),
+        ("letter-a", "A, apel!", []),
+        ("letter-b", "B, bebek!", []),
+        ("letter-c", "C, ceri!", []),
+        ("letter-d", "D, domba!", []),
+        ("letter-e", "E, elang!", []),
+        ("letter-f", "F, flamingo!", []),
+        ("letter-g", "G, gajah!", []),
+        ("letter-h", "H, harimau!", []),
+        ("letter-i", "I, ikan!", []),
+        ("letter-j", "J, jerapah!", []),
+        ("letter-k", "K, kucing!", []),
+        ("letter-l", "L, lebah!", []),
+        ("letter-m", "M, monyet!", []),
+        ("letter-n", "N, nanas!", []),
+        ("letter-o", "O, orangutan!", []),
+        ("letter-p", "P, paus!", []),
+        ("letter-q", "Q, qori!", []),
+        ("letter-r", "R, rusa!", []),
+        ("letter-s", "S, sapi!", []),
+        ("letter-t", "T, tomat!", []),
+        ("letter-u", "U, unta!", []),
+        ("letter-v", "V, vas!", []),
+        ("letter-w", "W, wortel!", []),
+        ("letter-x", "X, xilofon!", []),
+        ("letter-y", "Y, yoyo!", []),
+        ("letter-z", "Z, zebra!", []),
+        ("alphabet-done", "Hore! Kamu sudah mengenal semua huruf!", []),
     ],
     "words_body": [
         ("phrase-fw-id-apel", "Apel!", []),
@@ -76,7 +113,7 @@ PACKS: Dict[str, List[Tuple[str, str, List[str]]]] = {
         ("phrase-fw-id-sepatu", "Sepatu!", []),
         ("phrase-fw-id-mobil", "Mobil!", []),
         ("phrase-fw-id-sepeda", "Sepeda!", []),
-        ("phrase-fw-id-bus", "Bus!", []),
+        ("phrase-fw-id-bus", "Bus!", ["phrase-fw-en-bus"]),
         ("phrase-fw-id-kereta", "Kereta!", []),
         ("phrase-fw-id-pesawat", "Pesawat!", []),
         ("phrase-fw-id-kapal", "Kapal!", []),
@@ -96,6 +133,53 @@ PACKS: Dict[str, List[Tuple[str, str, List[str]]]] = {
         ("phrase-habit-handwash", "Hore! Tangan bersih berkilau!", []),
         ("phrase-habit-brush", "Hebat! Gigi putih bersih!", []),
         ("phrase-habit-tidy", "Pintar! Semua mainan sudah rapi!", []),
+    ],
+    "games_all": [
+        # Shape Sorter
+        ("shapes-intro", "Yuk cocokkan bentuk ke tempatnya!", ["shapes-new-board"]),
+        ("shape-ok-circle", "Lingkaran!", ["shape-hint-circle"]),
+        ("shape-ok-square", "Kotak persegi!", ["shape-hint-square"]),
+        ("shape-ok-triangle", "Segitiga!", ["shape-hint-triangle"]),
+        ("shape-ok-star", "Bintang!", ["shape-hint-star"]),
+        ("shape-ok-diamond", "Belah ketupat!", ["shape-hint-diamond"]),
+        ("shape-ok-heart", "Bentuk hati!", ["shape-hint-heart"]),
+        # Puzzle, Coloring, Balloon & Math
+        ("puzzle-intro", "Yuk pasang kepingan puzzle ini!", ["puzzle-new"]),
+        ("puzzle-snap", "Pas banget! Pintar!", []),
+        ("coloring-tab-book", "Pilih warna, lalu ketuk gambarnya ya!", []),
+        ("coloring-tab-music", "Gerakkan jarimu dan dengar musiknya!", ["sensory-xylo-tab"]),
+        ("balloon-intro", "Yuk sentuh balon warna-warninya!", ["balloon-touch-mode", "balloon-camera-on"]),
+        ("phrase-balloon-merah", "Tangkap balon warna merah!", []),
+        ("phrase-balloon-kuning", "Tangkap balon warna kuning!", []),
+        ("phrase-balloon-hijau", "Tangkap balon warna hijau!", []),
+        ("phrase-balloon-biru", "Tangkap balon warna biru!", []),
+        ("phrase-math-pattern", "Pola tepat! Hebat!", []),
+        # Tracing
+        ("trace-line", "Tarik garis lurus dari atas ke bawah ya!", ["trace-I", "trace-1"]),
+        ("trace-zigzag", "Ikuti garis zig-zag naik turun!", []),
+        ("trace-circle", "Putar jarimu melingkar bulat!", ["trace-A", "trace-U", "trace-2", "trace-3"]),
+        ("trace-clear", "Yuk coba lagi!", []),
+        # Gross Motor
+        ("motor-bunny", "Lompat-lompat seperti kelinci! Hop, hop!", []),
+        ("motor-plane", "Bentangkan tanganmu seperti pesawat!", []),
+        ("motor-stomp", "Hentakkan kakimu seperti gajah!", []),
+        ("motor-reach", "Jinjit dan raih bintang di langit!", []),
+        ("motor-freeze", "Patung musik! Diam jangan bergerak ya!", ["motor-freeze-now"]),
+        ("motor-start-balance", "Berdiri tegap dan seimbangkan badanmu!", []),
+        ("motor-start-dance", "Ayo kita menari gembira!", ["motor-dance-again"]),
+        # Syllable Builder (12 words)
+        ("phrase-syl-ok-baju", "Ba, ju. Baju!", ["phrase-syl-hint-baju"]),
+        ("phrase-syl-ok-bola", "Bo, la. Bola!", ["phrase-syl-hint-bola"]),
+        ("phrase-syl-ok-buku", "Bu, ku. Buku!", ["phrase-syl-hint-buku"]),
+        ("phrase-syl-ok-sapi", "Sa, pi. Sapi!", ["phrase-syl-hint-sapi"]),
+        ("phrase-syl-ok-topi", "To, pi. Topi!", ["phrase-syl-hint-topi"]),
+        ("phrase-syl-ok-kaki", "Ka, ki. Kaki!", ["phrase-syl-hint-kaki"]),
+        ("phrase-syl-ok-roti", "Ro, ti. Roti!", ["phrase-syl-hint-roti"]),
+        ("phrase-syl-ok-mata", "Ma, ta. Mata!", ["phrase-syl-hint-mata"]),
+        ("phrase-syl-ok-kuda", "Ku, da. Kuda!", ["phrase-syl-hint-kuda"]),
+        ("phrase-syl-ok-susu", "Su, su. Susu!", ["phrase-syl-hint-susu"]),
+        ("phrase-syl-ok-meja", "Me, ja. Meja!", ["phrase-syl-hint-meja"]),
+        ("phrase-syl-ok-jari", "Ja, ri. Jari!", ["phrase-syl-hint-jari"]),
     ],
 }
 
@@ -123,13 +207,11 @@ def detect_speech_segments(path: Path, noise_db: int, min_silence: float) -> Lis
     starts = [float(x) for x in re.findall(r"silence_start:\s*([0-9.]+)", stderr)]
     ends = [float(x) for x in re.findall(r"silence_end:\s*([0-9.]+)", stderr)]
 
-    # Pair silence intervals cleanly
     silences: List[Tuple[float, float]] = []
     for i, s in enumerate(starts):
         e = ends[i] if i < len(ends) else total_dur
         silences.append((s, e))
 
-    # Invert silences into speech regions
     speech: List[Tuple[float, float]] = []
     cursor = 0.0
     for s_start, s_end in silences:
@@ -142,18 +224,11 @@ def detect_speech_segments(path: Path, noise_db: int, min_silence: float) -> Lis
 
 
 def auto_find_segments(path: Path, expected: int) -> List[Tuple[float, float]]:
-    # Try progressively tuned silence parameters until exact match with expected segment count
     candidates = [
-        (-38, 0.85),
-        (-35, 0.85),
-        (-42, 0.85),
-        (-38, 0.65),
-        (-34, 0.65),
-        (-42, 0.65),
-        (-38, 1.05),
-        (-32, 0.75),
-        (-45, 0.75),
-        (-36, 0.50),
+        (-38, 0.85), (-35, 0.85), (-42, 0.85),
+        (-38, 0.65), (-34, 0.65), (-42, 0.65),
+        (-38, 1.05), (-32, 0.75), (-45, 0.75),
+        (-36, 0.50), (-30, 0.60),
     ]
     best: List[Tuple[float, float]] = []
     for db, dur in candidates:
@@ -187,15 +262,28 @@ def export_segment(src: Path, start: float, end: float, dest: Path) -> float:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Split ElevenLabs batch MP3 into Cilukba voice clips")
+    parser.add_argument("--list", action="store_true", help="Show summary & character count for all packs")
     parser.add_argument("--print", dest="print_pack", choices=list(PACKS.keys()), help="Print copy-paste script for ElevenLabs Web")
     parser.add_argument("--pack", choices=list(PACKS.keys()), help="Pack name matching the downloaded MP3")
     parser.add_argument("--input", type=Path, help="Path to downloaded ElevenLabs MP3")
     args = parser.parse_args()
 
+    if args.list:
+        total_chars = 0
+        total_clips = 0
+        for name, items in PACKS.items():
+            text = ' <break time="1.5s" />\n'.join(t for _, t, _ in items)
+            alias_count = sum(len(a) for _, _, a in items)
+            total_chars += len(text)
+            total_clips += len(items) + alias_count
+            print(f"  - {name:15s}: {len(items):2d} segmen (+{alias_count:2d} alias) | {len(text):4d} karakter")
+        print(f"  TOTAL SEMUA PACK: {total_clips} klip suara | {total_chars} karakter (muat dalam kuota GRATIS 10.000 karakter!)")
+        return 0
+
     if args.print_pack:
         items = PACKS[args.print_pack]
         text = ' <break time="1.5s" />\n'.join(t for _, t, _ in items)
-        print(f"=== Pack '{args.print_pack}' ({len(items)} klip, {len(text)} karakter) ===\n")
+        print(f"=== Pack '{args.print_pack}' ({len(items)} segmen, {len(text)} karakter) ===\n")
         print(text)
         return 0
 
@@ -229,7 +317,7 @@ def main() -> int:
             alias_path.write_bytes(out_path.read_bytes())
             print(f"    ↳ alias {alias}.mp3")
 
-    print(f"\nSukses memotong & menormalkan {len(items)} klip Native Indonesia ke {OUT_DIR}!")
+    print(f"\nSukses memotong & menormalkan {len(items)} segmen Native Indonesia ke {OUT_DIR}!")
     return 0
 
 
