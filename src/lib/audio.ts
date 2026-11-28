@@ -1,8 +1,9 @@
 // Smooth Web Audio engine:
-// 1. Pre-rendered Neural Indonesian voice clips (/voices/*.mp3) decoded into AudioBuffers
+// 1. Pre-rendered warm human-like Indonesian voice clips (/voices/*.mp3) decoded into AudioBuffers
 //    with 35ms click-free fade-out on interruption and request-token cancellation.
 // 2. Warm acoustic marimba & filtered sound motifs routed through a master DynamicsCompressorNode
 //    so rapid multi-touch tapping never clips or crackles.
+import { PHRASE_VOICE_MAP } from '../data/phraseVoiceMap.ts';
 
 export type VoiceClipId =
   | 'sensory-intro'
@@ -151,8 +152,8 @@ let masterBus: DynamicsCompressorNode | null = null;
 let soundOn = true;
 let voiceOn = true;
 
-const bufferCache = new Map<VoiceClipId, AudioBuffer>();
-const pendingLoads = new Map<VoiceClipId, Promise<AudioBuffer | null>>();
+const bufferCache = new Map<string, AudioBuffer>();
+const pendingLoads = new Map<string, Promise<AudioBuffer | null>>();
 
 let activeVoiceSource: AudioBufferSourceNode | null = null;
 let activeVoiceGain: GainNode | null = null;
@@ -224,21 +225,50 @@ export function setAudioPreferences(sound: boolean, voice: boolean): void {
   }
 }
 
-export function speakPhrase(text: string, lang: 'id-ID' | 'en-US' = 'id-ID'): void {
+function speakViaBrowserFallback(text: string, lang: 'id-ID' | 'en-US'): void {
   if (!voiceOn || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = lang;
     utter.rate = 0.92;
-    utter.pitch = 1.05;
+    utter.pitch = 1.02;
     window.speechSynthesis.speak(utter);
   } catch {
     // Fallback silent when device speech engine is unavailable
   }
 }
 
-async function loadVoiceBuffer(audio: AudioContext, clipId: VoiceClipId): Promise<AudioBuffer | null> {
+export function speakPhrase(text: string, lang: 'id-ID' | 'en-US' = 'id-ID'): void {
+  if (!voiceOn) return;
+  const mappedClipId =
+    lang === 'en-US' && text === 'Bus'
+      ? 'phrase-fw-en-bus'
+      : PHRASE_VOICE_MAP[text];
+
+  if (!mappedClipId) {
+    stopVoice();
+    speakViaBrowserFallback(text, lang);
+    return;
+  }
+
+  stopVoice();
+  const myToken = voiceToken;
+
+  void (async () => {
+    const m = getMaster();
+    if (!m || !voiceOn || myToken !== voiceToken) return;
+    const buffer = await loadVoiceBuffer(m.audio, mappedClipId);
+    if (!voiceOn || myToken !== voiceToken) return;
+    if (!buffer) {
+      speakViaBrowserFallback(text, lang);
+      return;
+    }
+    playDecodedBuffer(m, buffer);
+  })();
+}
+
+async function loadVoiceBuffer(audio: AudioContext, clipId: string): Promise<AudioBuffer | null> {
   const cached = bufferCache.get(clipId);
   if (cached) return cached;
 
@@ -264,6 +294,33 @@ async function loadVoiceBuffer(audio: AudioContext, clipId: VoiceClipId): Promis
 
   pendingLoads.set(clipId, promise);
   return promise;
+}
+
+function playDecodedBuffer(m: { audio: AudioContext; out: AudioNode }, buffer: AudioBuffer): void {
+  if (m.audio.state === 'suspended') {
+    void m.audio.resume().catch(() => {});
+  }
+  const now = m.audio.currentTime;
+  const src = m.audio.createBufferSource();
+  const gain = m.audio.createGain();
+
+  src.buffer = buffer;
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(0.95, now + 0.015);
+
+  src.connect(gain);
+  gain.connect(m.out);
+
+  src.onended = () => {
+    if (activeVoiceSource === src) {
+      activeVoiceSource = null;
+      activeVoiceGain = null;
+    }
+  };
+
+  activeVoiceSource = src;
+  activeVoiceGain = gain;
+  src.start(now);
 }
 
 export function preloadVoices(clipIds: readonly VoiceClipId[]): void {
@@ -293,28 +350,7 @@ export function playVoice(clipId: VoiceClipId, delayMs = 0): void {
         return;
       }
     }
-
-    const now = m.audio.currentTime;
-    const src = m.audio.createBufferSource();
-    const gain = m.audio.createGain();
-
-    src.buffer = buffer;
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.95, now + 0.015);
-
-    src.connect(gain);
-    gain.connect(m.out);
-
-    src.onended = () => {
-      if (activeVoiceSource === src) {
-        activeVoiceSource = null;
-        activeVoiceGain = null;
-      }
-    };
-
-    activeVoiceSource = src;
-    activeVoiceGain = gain;
-    src.start(now);
+    playDecodedBuffer(m, buffer);
   };
 
   if (delayMs > 0) {
