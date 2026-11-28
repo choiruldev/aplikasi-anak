@@ -331,6 +331,80 @@ export function preloadVoices(clipIds: readonly VoiceClipId[]): void {
   }
 }
 
+const REAL_ANIMAL_SFX_IDS = new Set([
+  'cat',
+  'cow',
+  'duck',
+  'elephant',
+  'frog',
+  'bird',
+  'sheep',
+  'lion'
+]);
+
+let activeSfxSource: AudioBufferSourceNode | null = null;
+
+export function preloadAnimalSfx(animalIds: readonly string[]): void {
+  const m = getMaster();
+  if (!m) return;
+  for (const id of animalIds) {
+    if (REAL_ANIMAL_SFX_IDS.has(id)) {
+      void loadVoiceBuffer(m.audio, `sfx-animal-${id}`);
+    }
+  }
+}
+
+/**
+ * Plays authentic recorded animal call (/voices/sfx-animal-*.mp3) on a dedicated SFX channel
+ * so it shines cleanly right before human speech without being robotic or cutting off narration.
+ */
+export function playRealAnimalSfx(animalId: string): void {
+  if (!soundOn) return;
+  if (!REAL_ANIMAL_SFX_IDS.has(animalId)) {
+    playAnimalMotif(animalId);
+    return;
+  }
+  const m = getMaster();
+  if (!m) return;
+
+  if (activeSfxSource) {
+    try {
+      activeSfxSource.stop();
+    } catch {
+      // ignore already ended
+    }
+    activeSfxSource = null;
+  }
+
+  void (async () => {
+    const buffer = await loadVoiceBuffer(m.audio, `sfx-animal-${animalId}`);
+    if (!buffer || !soundOn) {
+      playAnimalMotif(animalId);
+      return;
+    }
+    if (m.audio.state === 'suspended') {
+      try {
+        await m.audio.resume();
+      } catch {
+        return;
+      }
+    }
+    const now = m.audio.currentTime;
+    const src = m.audio.createBufferSource();
+    const gain = m.audio.createGain();
+    src.buffer = buffer;
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.88, now + 0.02);
+    src.connect(gain);
+    gain.connect(m.out);
+    src.onended = () => {
+      if (activeSfxSource === src) activeSfxSource = null;
+    };
+    activeSfxSource = src;
+    src.start(now);
+  })();
+}
+
 export function playVoice(clipId: VoiceClipId, delayMs = 0): void {
   if (!voiceOn) return;
   stopVoice();

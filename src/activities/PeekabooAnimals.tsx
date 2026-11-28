@@ -8,14 +8,15 @@ import {
 } from 'motion/react';
 import { AnimalIllustration, IconSpeaker, TapHintFinger, VisualStarMeter, type AnimalId } from '../components/Art.tsx';
 import {
-  playAnimalMotif,
   playBoingSound,
   playBubblePop,
   playGiggleFlutter,
   playPeekAnticipation,
+  playRealAnimalSfx,
   playRustleSound,
   playSuccessChime,
   playVoice,
+  preloadAnimalSfx,
   preloadVoices,
   speakPhrase,
   stopVoice,
@@ -299,21 +300,29 @@ export function PeekabooAnimals({
     preloadVoices(
       PEEKABOO_ANIMALS.map((a) => a.voiceId).filter((v): v is VoiceClipId => Boolean(v))
     );
+    preloadAnimalSfx(PEEKABOO_ANIMALS.map((a) => a.id));
     return () => {
       stopVoice();
       if (decoyTimerRef.current !== null) window.clearTimeout(decoyTimerRef.current);
     };
   }, []);
 
-  function playAnimalSound(animal: PeekabooAnimal, sayCilukba = false): void {
-    if (animal.artId) playAnimalMotif(animal.artId);
-    else playBoingSound();
+  function playGuessClue(animal: PeekabooAnimal): void {
+    playRealAnimalSfx(animal.id);
+  }
 
+  function playAnimalSound(animal: PeekabooAnimal, sayCilukba = false): void {
+    // 1. Authentic recorded animal sound shines immediately
+    playRealAnimalSfx(animal.id);
+
+    // 2. Follow smoothly with warm human voice naming the animal
     if (animal.voiceId) {
-      playVoice(animal.voiceId, 240);
+      playVoice(animal.voiceId, 720);
     } else {
       const prefix = sayCilukba ? 'Cilukbaa! ' : '';
-      speakPhrase(`${prefix}${animal.soundWord} Ini ${animal.name}!`);
+      window.setTimeout(() => {
+        speakPhrase(`${prefix}${animal.soundWord} Ini ${animal.name}!`);
+      }, 720);
     }
   }
 
@@ -405,7 +414,7 @@ export function PeekabooAnimals({
     setGuessSolved(false);
     const target = PEEKABOO_ANIMALS[nextIdx];
     setGuessMsg(`Siapa yang bunyi "${target.soundWord}"?`);
-    playAnimalSound(target, false);
+    playGuessClue(target);
   }
 
   const guessOptions = useMemo(() => {
@@ -425,6 +434,7 @@ export function PeekabooAnimals({
       playBoingSound();
       playSuccessChime();
       fireConfetti({ count: 32 });
+      playAnimalSound(choice, true);
       setGuessMsg(`BAAA! Betul, itu ${choice.name} (${choice.soundWord})!`);
       const next = guessScore + 1;
       setGuessScore(next);
@@ -432,11 +442,11 @@ export function PeekabooAnimals({
         setRewarded(true);
         onComplete('sticker-peekaboo');
       }
-      window.setTimeout(setupNextGuess, 1550);
+      window.setTimeout(setupNextGuess, 2000);
     } else {
       playBubblePop(250);
       setGuessMsg(`Itu ${choice.name}. Yuk dengar lagi!`);
-      playAnimalSound(guessTarget, false);
+      playGuessClue(guessTarget);
     }
   }
 
@@ -473,7 +483,7 @@ export function PeekabooAnimals({
             <button
               type="button"
               className="icon-tool-btn touch-safe"
-              onClick={() => playAnimalSound(guessTarget, false)}
+              onClick={() => playGuessClue(guessTarget)}
               aria-label="Putar suara hewan"
             >
               <IconSpeaker size={18} />
@@ -689,7 +699,7 @@ export function PeekabooAnimals({
           <motion.button
             type="button"
             className={`guess-mystery-box ${guessSolved ? 'is-solved' : ''}`}
-            onClick={() => playAnimalSound(guessTarget, false)}
+            onClick={() => playGuessClue(guessTarget)}
             animate={guessSolved ? { scale: [0.9, 1.06, 1], y: 0 } : { y: [0, -6, 0] }}
             whileTap={{ scale: 0.94 }}
             transition={
