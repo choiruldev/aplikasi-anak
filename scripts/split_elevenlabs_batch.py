@@ -29,17 +29,20 @@ OUT_DIR = ROOT_DIR / "public" / "voices"
 # Format: pack_name -> list of (primary_clip_id, spoken_text, alias_clip_ids)
 PACKS: Dict[str, List[Tuple[str, str, List[str]]]] = {
     "cilukba": [
-        ("phrase-peek-ciluk", "Ciluuuk...", []),
-        ("animal-cat", "Baaa! Ini kucing!", []),
-        ("animal-duck", "Baaa! Ini bebek!", []),
-        ("animal-cow", "Baaa! Ini sapi!", []),
-        ("animal-frog", "Baaa! Ini katak!", []),
-        ("animal-elephant", "Baaa! Ini gajah!", []),
-        ("animal-bird", "Baaa! Ini burung!", []),
-        ("phrase-peek-ba-bunny", "Baaa! Ini kelinci!", ["phrase-peek-bunny"]),
-        ("phrase-peek-ba-lion", "Baaa! Ini singa!", ["phrase-peek-lion"]),
-        ("phrase-peek-ba-sheep", "Baaa! Ini domba!", ["phrase-peek-sheep"]),
-        ("phrase-peek-ba-chick", "Baaa! Ini anak ayam!", ["phrase-peek-chick"]),
+        ("phrase-peek-ciluk", "[whispers] Ciluuuk...", []),
+        ("animal-cat", "[excited][laughs] Baaa! Wah, ini kucing!", []),
+        ("animal-duck", "[excited][giggles] Baaa! Ini bebek lucu!", []),
+        ("animal-cow", "[excited] Baaa! Wah, ada sapi!", []),
+        ("animal-frog", "[playful][giggles] Baaa! Ini katak melompat!", []),
+        ("animal-elephant", "[gasp][excited] Baaa! Wah, gajah besar!", []),
+        ("animal-bird", "[cheerfully] Baaa! Ini burung kecil!", []),
+        ("phrase-peek-ba-bunny", "[giggles] Baaa! Ini kelinci imut!", ["phrase-peek-bunny"]),
+        ("phrase-peek-ba-lion", "[gasp][playful] Baaa! Waaah, ini singa!", ["phrase-peek-lion"]),
+        ("phrase-peek-ba-sheep", "[warmly] Baaa! Ini domba lembut!", ["phrase-peek-sheep"]),
+        ("phrase-peek-ba-chick", "[excited][giggles] Baaa! Ini anak ayam!", ["phrase-peek-chick"]),
+        ("phrase-peek-giggle", "[giggles] Hihi, geli ya!", []),
+        ("phrase-peek-decoy", "[curiously] Loh, kosong! Cari lagi yuk!", []),
+        ("phrase-peek-guess-ok", "[excited][laughs] Horeee! Betul sekali, kamu pintar!", []),
     ],
     "colors_numbers": [
         ("color-toddler-intro", "Ayo main warna!", ["coloring-intro"]),
@@ -227,8 +230,9 @@ def auto_find_segments(path: Path, expected: int) -> List[Tuple[float, float]]:
     candidates = [
         (-38, 0.85), (-35, 0.85), (-42, 0.85),
         (-38, 0.65), (-34, 0.65), (-42, 0.65),
-        (-38, 1.05), (-32, 0.75), (-45, 0.75),
-        (-36, 0.50), (-30, 0.60),
+        (-38, 0.50), (-34, 0.50), (-42, 0.50),
+        (-36, 0.40), (-32, 0.45), (-45, 0.55),
+        (-38, 1.05), (-32, 0.75), (-30, 0.60),
     ]
     best: List[Tuple[float, float]] = []
     for db, dur in candidates:
@@ -282,8 +286,8 @@ def main() -> int:
 
     if args.print_pack:
         items = PACKS[args.print_pack]
-        text = ' <break time="1.5s" />\n'.join(t for _, t, _ in items)
-        print(f"=== Pack '{args.print_pack}' ({len(items)} segmen, {len(text)} karakter) ===\n")
+        text = "\n[long pause]\n".join(t for _, t, _ in items)
+        print(f"=== Pack '{args.print_pack}' — Eleven v3 Expressive ({len(items)} segmen, {len(text)} karakter) ===\n")
         print(text)
         return 0
 

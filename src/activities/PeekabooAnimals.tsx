@@ -354,6 +354,7 @@ export function PeekabooAnimals({
       const spotMeta = SPOTS.find((s) => s.id === spotId)!;
       triggerHaptic('tap');
       playGiggleFlutter();
+      speakPhrase('Loh, kosong! Cari lagi yuk!');
       setDecoyBurst({ id: Date.now(), spot: spotId, emoji: spotMeta.decoyEmoji, label: spotMeta.decoyName });
       if (decoyTimerRef.current !== null) window.clearTimeout(decoyTimerRef.current);
       decoyTimerRef.current = window.setTimeout(() => setDecoyBurst(null), 1600);
@@ -391,8 +392,14 @@ export function PeekabooAnimals({
   function handlePokeAnimal(): void {
     triggerHaptic('tap');
     playBoingSound();
-    playAnimalSound(currentAnimal, false);
-    setPokeTick((n) => n + 1);
+    const nextTick = pokeTick + 1;
+    setPokeTick(nextTick);
+    if (nextTick % 2 === 1) {
+      playRealAnimalSfx(currentAnimal.id);
+      window.setTimeout(() => speakPhrase('Hihi, geli ya!'), 480);
+    } else {
+      playAnimalSound(currentAnimal, false);
+    }
   }
 
   function handleSunTap(): void {
@@ -434,7 +441,8 @@ export function PeekabooAnimals({
       playBoingSound();
       playSuccessChime();
       fireConfetti({ count: 32 });
-      playAnimalSound(choice, true);
+      playRealAnimalSfx(choice.id);
+      window.setTimeout(() => speakPhrase('Horeee! Betul sekali, kamu pintar!'), 580);
       setGuessMsg(`BAAA! Betul, itu ${choice.name} (${choice.soundWord})!`);
       const next = guessScore + 1;
       setGuessScore(next);

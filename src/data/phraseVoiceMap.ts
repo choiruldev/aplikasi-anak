@@ -3,6 +3,9 @@
 export const PHRASE_VOICE_MAP: Record<string, string> = {
   // === PeekabooAnimals (Cilukba Hewan) ===
   'Ciluuuk...': 'phrase-peek-ciluk',
+  'Hihi, geli ya!': 'phrase-peek-giggle',
+  'Loh, kosong! Cari lagi yuk!': 'phrase-peek-decoy',
+  'Horeee! Betul sekali, kamu pintar!': 'phrase-peek-guess-ok',
   'Cilukbaa! Cit cit! Ini Kelinci!': 'phrase-peek-ba-bunny',
   'Cit cit! Ini Kelinci!': 'phrase-peek-bunny',
   'Cilukbaa! Roaaar! Ini Singa!': 'phrase-peek-ba-lion',
