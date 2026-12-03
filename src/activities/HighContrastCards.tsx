@@ -271,6 +271,15 @@ export function HighContrastCards({ onComplete }: Props): JSX.Element {
     return () => window.clearInterval(id);
   }, [autoSlide, onComplete]);
 
+  useEffect(() => {
+    if (!fullFocus) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFullFocus(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [fullFocus]);
+
   return (
     <div className="baby-tool-wrap">
       {!fullFocus && (
@@ -288,6 +297,25 @@ export function HighContrastCards({ onComplete }: Props): JSX.Element {
         </div>
       )}
 
+      {fullFocus && (
+        <div
+          className="hc-fullfocus-topbar"
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <span className={`hc-fullfocus-pill ${inverted ? 'is-dark' : ''}`}>
+            {index + 1}/{CARDS.length} · {card.title}
+          </span>
+          <button
+            type="button"
+            className={`hc-fullfocus-close touch-safe ${inverted ? 'is-dark' : ''}`}
+            onClick={() => setFullFocus(false)}
+            aria-label="Keluar dari layar penuh"
+          >
+            ✕ Tutup
+          </button>
+        </div>
+      )}
+
       <div
         {...bindDrag()}
         role="button"
@@ -295,7 +323,10 @@ export function HighContrastCards({ onComplete }: Props): JSX.Element {
         className={`hc-card-stage ${inverted ? 'is-dark' : 'is-light'} ${fullFocus ? 'is-fullfocus' : ''}`}
         style={{ touchAction: 'pan-y', userSelect: 'none' }}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') {
+          if (e.key === 'Escape' && fullFocus) {
+            e.preventDefault();
+            setFullFocus(false);
+          } else if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') {
             e.preventDefault();
             stepCard(1);
           } else if (e.key === 'ArrowLeft') {
@@ -322,13 +353,35 @@ export function HighContrastCards({ onComplete }: Props): JSX.Element {
       </div>
 
       {fullFocus ? (
-        <button
-          type="button"
-          className="btn-outline touch-safe"
-          onClick={() => setFullFocus(false)}
+        <div
+          className="hc-fullfocus-bottombar"
+          onPointerDown={(e) => e.stopPropagation()}
         >
-          Tampilkan Kontrol
-        </button>
+          <button
+            type="button"
+            className={`hc-fullfocus-pill touch-safe ${inverted ? 'is-dark' : ''}`}
+            onClick={() => stepCard(-1)}
+            aria-label="Kartu sebelumnya"
+          >
+            ← Mundur
+          </button>
+          <button
+            type="button"
+            className={`hc-fullfocus-pill touch-safe ${inverted ? 'is-dark' : ''}`}
+            onClick={() => setInverted((v) => !v)}
+            aria-pressed={inverted}
+          >
+            {inverted ? '☀️ Terang' : '🌙 Gelap'}
+          </button>
+          <button
+            type="button"
+            className={`hc-fullfocus-pill touch-safe ${inverted ? 'is-dark' : ''}`}
+            onClick={() => stepCard(1)}
+            aria-label="Kartu berikutnya"
+          >
+            Lanjut →
+          </button>
+        </div>
       ) : (
         <>
           <div className="hc-card-meta">
