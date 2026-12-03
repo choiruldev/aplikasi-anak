@@ -128,6 +128,7 @@ export function ShapeSorter({ onComplete }: { onComplete: (stickerId: string) =>
   const [prompt, setPrompt] = useState('Seret atau ketuk bentuk ke bayangan yang pas!');
   const [currentClip, setCurrentClip] = useState<VoiceClipId>('shapes-intro');
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const doneTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     preloadVoices([
@@ -137,7 +138,10 @@ export function ShapeSorter({ onComplete }: { onComplete: (stickerId: string) =>
       ...ALL_SHAPES.map((s) => s.okVoice),
       ...ALL_SHAPES.map((s) => s.hintVoice)
     ]);
-    return () => stopVoice();
+    return () => {
+      if (doneTimerRef.current !== null) window.clearTimeout(doneTimerRef.current);
+      stopVoice();
+    };
   }, []);
 
   function toSvgPoint(clientX: number, clientY: number): Point {
@@ -165,7 +169,8 @@ export function ShapeSorter({ onComplete }: { onComplete: (stickerId: string) =>
         fireConfetti();
         setCurrentClip('shapes-done');
         playVoice(slot.shape.okVoice, 120);
-        window.setTimeout(() => {
+        doneTimerRef.current = window.setTimeout(() => {
+          doneTimerRef.current = null;
           playSuccessChime();
           onComplete('sticker-shapes');
           setPrompt('Yeaaay! Semua bentuk terpasang rapi!');

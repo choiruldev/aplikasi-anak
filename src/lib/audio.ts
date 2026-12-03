@@ -148,7 +148,9 @@ const pendingLoads = new Map<string, Promise<AudioBuffer | null>>();
 let activeVoiceSource: AudioBufferSourceNode | null = null;
 let activeVoiceGain: GainNode | null = null;
 let pendingVoiceTimer: number | null = null;
+let pendingChimeTimers: number[] = [];
 let voiceToken = 0;
+let sfxToken = 0;
 let lastStepNoteMs = 0;
 
 function getMaster(): { audio: AudioContext; out: AudioNode } | null {
@@ -179,15 +181,31 @@ export function unlockAudio(): void {
 
 export function stopVoice(): void {
   voiceToken++;
+  sfxToken++;
   if (pendingVoiceTimer !== null) {
     window.clearTimeout(pendingVoiceTimer);
     pendingVoiceTimer = null;
+  }
+  if (pendingChimeTimers.length > 0) {
+    for (const id of pendingChimeTimers) {
+      window.clearTimeout(id);
+    }
+    pendingChimeTimers = [];
   }
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     try {
       window.speechSynthesis.cancel();
     } catch {
       // Ignore speechSynthesis cancel edge errors
+    }
+  }
+  if (activeSfxSource) {
+    const oldSfx = activeSfxSource;
+    activeSfxSource = null;
+    try {
+      oldSfx.stop();
+    } catch {
+      // SFX source already ended
     }
   }
   if (activeVoiceSource && activeVoiceGain && ctx) {
@@ -350,13 +368,8 @@ export function preloadAnimalSfx(animalIds: readonly string[]): void {
  */
 export function playRealAnimalSfx(animalId: string): void {
   if (!soundOn) return;
-  if (!REAL_ANIMAL_SFX_IDS.has(animalId)) {
-    playAnimalMotif(animalId);
-    return;
-  }
-  const m = getMaster();
-  if (!m) return;
-
+  sfxToken++;
+  const mySfxToken = sfxToken;
   if (activeSfxSource) {
     try {
       activeSfxSource.stop();
@@ -366,9 +379,17 @@ export function playRealAnimalSfx(animalId: string): void {
     activeSfxSource = null;
   }
 
+  if (!REAL_ANIMAL_SFX_IDS.has(animalId)) {
+    playAnimalMotif(animalId);
+    return;
+  }
+  const m = getMaster();
+  if (!m) return;
+
   void (async () => {
     const buffer = await loadVoiceBuffer(m.audio, `sfx-animal-${animalId}`);
-    if (!buffer || !soundOn) {
+    if (!soundOn || mySfxToken !== sfxToken) return;
+    if (!buffer) {
       playAnimalMotif(animalId);
       return;
     }
@@ -379,6 +400,7 @@ export function playRealAnimalSfx(animalId: string): void {
         return;
       }
     }
+    if (!soundOn || mySfxToken !== sfxToken) return;
     const now = m.audio.currentTime;
     const src = m.audio.createBufferSource();
     const gain = m.audio.createGain();
@@ -483,7 +505,11 @@ export function playSuccessChime(): void {
   if (!soundOn) return;
   const notes = [392.0, 493.88, 587.33, 783.99];
   notes.forEach((n, i) => {
-    window.setTimeout(() => playNote(n, 0.42, 0.22), i * 105);
+    const id = window.setTimeout(() => {
+      pendingChimeTimers = pendingChimeTimers.filter((t) => t !== id);
+      playNote(n, 0.42, 0.22);
+    }, i * 105);
+    pendingChimeTimers.push(id);
   });
 }
 
@@ -635,6 +661,36 @@ function playAnimalMotif(animalId: string): void {
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
       osc.start(now);
       osc.stop(now + 0.22);
+      break;
+    case 'bunny':
+      // Soft cute rapid "cit-cit" bunny squeak
+      osc.type = 'sine';
+      filter.frequency.setValueAtTime(2200, now);
+      osc.frequency.setValueAtTime(920, now);
+      osc.frequency.exponentialRampToValueAtTime(1420, now + 0.065);
+      osc.frequency.setValueAtTime(960, now + 0.12);
+      osc.frequency.exponentialRampToValueAtTime(1520, now + 0.19);
+      gain.gain.linearRampToValueAtTime(0.16, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+      gain.gain.linearRampToValueAtTime(0.16, now + 0.13);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.23);
+      osc.start(now);
+      osc.stop(now + 0.25);
+      break;
+    case 'chick':
+      // Bright cheerful 3-chirp "piyik-piyik-piyik" baby chick
+      osc.type = 'sine';
+      filter.frequency.setValueAtTime(2800, now);
+      [0, 0.14, 0.28].forEach((off) => {
+        osc.frequency.setValueAtTime(1250, now + off);
+        osc.frequency.exponentialRampToValueAtTime(1780, now + off + 0.055);
+        osc.frequency.exponentialRampToValueAtTime(1320, now + off + 0.1);
+        gain.gain.setValueAtTime(0.001, now + off);
+        gain.gain.linearRampToValueAtTime(0.16, now + off + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + off + 0.11);
+      });
+      osc.start(now);
+      osc.stop(now + 0.42);
       break;
     default:
       osc.type = 'triangle';

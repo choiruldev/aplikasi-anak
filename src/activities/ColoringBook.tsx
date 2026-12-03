@@ -72,6 +72,7 @@ export function ColoringBook({ onComplete }: { onComplete: (stickerId: string) =
   const strokesRef = useRef<DoodleStroke[]>([]);
   const activeStrokeRef = useRef<DoodleStroke | null>(null);
   const rewardedRef = useRef(false);
+  const doneTimerRef = useRef<number | null>(null);
 
   const currentTemplate = TEMPLATES[templateIdx];
 
@@ -84,7 +85,10 @@ export function ColoringBook({ onComplete }: { onComplete: (stickerId: string) =
       ...PALETTE.map((c) => c.voiceId)
     ]);
     playVoice('coloring-intro', 80);
-    return () => stopVoice();
+    return () => {
+      if (doneTimerRef.current !== null) window.clearTimeout(doneTimerRef.current);
+      stopVoice();
+    };
   }, []);
 
   function redrawCanvas(strokeList: DoodleStroke[]): void {
@@ -151,7 +155,8 @@ export function ColoringBook({ onComplete }: { onComplete: (stickerId: string) =
         setStatusLabel(`Hore! ${currentTemplate.title} selesai!`);
         if (!rewardedRef.current) {
           rewardedRef.current = true;
-          window.setTimeout(() => {
+          doneTimerRef.current = window.setTimeout(() => {
+            doneTimerRef.current = null;
             playSuccessChime();
             onComplete('sticker-coloring');
             playVoice('coloring-done', 300);

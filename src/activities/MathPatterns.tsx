@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import { motion } from 'motion/react';
 import { VisualStarMeter } from '../components/Art.tsx';
-import { playBubblePop, playStepNote, playSuccessChime, speakPhrase } from '../lib/audio.ts';
+import { playBubblePop, playStepNote, playSuccessChime, speakPhrase, stopVoice } from '../lib/audio.ts';
 import { fireConfetti, triggerHaptic } from '../lib/confetti.ts';
 import {
   generateMathQuestion,
@@ -52,6 +52,7 @@ export function MathPatterns({
   useEffect(() => {
     return () => {
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      stopVoice();
     };
   }, []);
 
@@ -60,6 +61,7 @@ export function MathPatterns({
       window.clearTimeout(timerRef.current);
       timerRef.current = null;
     }
+    stopVoice();
     lockedRef.current = false;
     setMode(nextMode);
     setSeed((s) => s + 7);

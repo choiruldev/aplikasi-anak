@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
+import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import {
   AnimatePresence,
   motion,
@@ -272,6 +272,20 @@ function SmoothHidingCover({
   );
 }
 
+function buildGuessOptions(target: PeekabooAnimal): PeekabooAnimal[] {
+  const others = PEEKABOO_ANIMALS.filter((a) => a.id !== target.id);
+  for (let i = others.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [others[i], others[j]] = [others[j], others[i]];
+  }
+  const choices = [target, others[0], others[1]];
+  for (let i = choices.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [choices[i], choices[j]] = [choices[j], choices[i]];
+  }
+  return choices;
+}
+
 export function PeekabooAnimals({
   onComplete
 }: {
@@ -287,14 +301,41 @@ export function PeekabooAnimals({
   const [decoyBurst, setDecoyBurst] = useState<{ id: number; spot: SpotId; emoji: string; label: string } | null>(null);
   const [discoveredCount, setDiscoveredCount] = useState(0);
   const [guessTargetIdx, setGuessTargetIdx] = useState(0);
+  const [guessOptions, setGuessOptions] = useState<PeekabooAnimal[]>(() =>
+    buildGuessOptions(PEEKABOO_ANIMALS[0])
+  );
   const [guessScore, setGuessScore] = useState(0);
   const [guessSolved, setGuessSolved] = useState(false);
   const [guessMsg, setGuessMsg] = useState('Ketuk kotak suara, lalu pilih hewannya!');
   const [rewarded, setRewarded] = useState(false);
+
+  const timersRef = useRef<number[]>([]);
   const decoyTimerRef = useRef<number | null>(null);
+  const guessTargetIdxRef = useRef(0);
+  guessTargetIdxRef.current = guessTargetIdx;
 
   const currentAnimal = PEEKABOO_ANIMALS[animalIndex];
   const guessTarget = PEEKABOO_ANIMALS[guessTargetIdx];
+
+  const clearAllTimers = useCallback(() => {
+    for (const id of timersRef.current) {
+      window.clearTimeout(id);
+    }
+    timersRef.current = [];
+    if (decoyTimerRef.current !== null) {
+      window.clearTimeout(decoyTimerRef.current);
+      decoyTimerRef.current = null;
+    }
+  }, []);
+
+  const scheduleTimer = useCallback((fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      timersRef.current = timersRef.current.filter((t) => t !== id);
+      fn();
+    }, ms);
+    timersRef.current.push(id);
+    return id;
+  }, []);
 
   useEffect(() => {
     preloadVoices(
@@ -302,16 +343,18 @@ export function PeekabooAnimals({
     );
     preloadAnimalSfx(PEEKABOO_ANIMALS.map((a) => a.id));
     return () => {
+      clearAllTimers();
       stopVoice();
-      if (decoyTimerRef.current !== null) window.clearTimeout(decoyTimerRef.current);
     };
-  }, []);
+  }, [clearAllTimers]);
 
   function playGuessClue(animal: PeekabooAnimal): void {
+    stopVoice();
     playRealAnimalSfx(animal.id);
   }
 
   function playAnimalSound(animal: PeekabooAnimal, sayCilukba = false): void {
+    stopVoice();
     // 1. Authentic recorded animal sound shines immediately
     playRealAnimalSfx(animal.id);
 
@@ -320,13 +363,14 @@ export function PeekabooAnimals({
       playVoice(animal.voiceId, 720);
     } else {
       const prefix = sayCilukba ? 'Cilukbaa! ' : '';
-      window.setTimeout(() => {
+      scheduleTimer(() => {
         speakPhrase(`${prefix}${animal.soundWord} Ini ${animal.name}!`);
       }, 720);
     }
   }
 
   function startNewHideRound(): void {
+    clearAllTimers();
     stopVoice();
     playRustleSound();
     triggerHaptic('tap');
@@ -357,17 +401,22 @@ export function PeekabooAnimals({
       speakPhrase('Loh, kosong! Cari lagi yuk!');
       setDecoyBurst({ id: Date.now(), spot: spotId, emoji: spotMeta.decoyEmoji, label: spotMeta.decoyName });
       if (decoyTimerRef.current !== null) window.clearTimeout(decoyTimerRef.current);
-      decoyTimerRef.current = window.setTimeout(() => setDecoyBurst(null), 1600);
+      decoyTimerRef.current = window.setTimeout(() => {
+        decoyTimerRef.current = null;
+        setDecoyBurst(null);
+      }, 1600);
       return;
     }
 
     if (stage === 'hidden') {
+      clearAllTimers();
       triggerHaptic('tap');
       playRustleSound();
       playPeekAnticipation();
       speakPhrase('Ciluuuk...');
       setStage('peeking');
     } else if (stage === 'peeking') {
+      clearAllTimers();
       triggerHaptic('success');
       playBoingSound();
       fireConfetti({ count: 36 });
@@ -379,7 +428,7 @@ export function PeekabooAnimals({
         const next = prev + 1;
         if (next >= 5 && !rewarded) {
           setRewarded(true);
-          window.setTimeout(() => {
+          scheduleTimer(() => {
             playSuccessChime();
             onComplete('sticker-peekaboo');
           }, 800);
@@ -390,13 +439,15 @@ export function PeekabooAnimals({
   }
 
   function handlePokeAnimal(): void {
+    clearAllTimers();
     triggerHaptic('tap');
     playBoingSound();
     const nextTick = pokeTick + 1;
     setPokeTick(nextTick);
     if (nextTick % 2 === 1) {
+      stopVoice();
       playRealAnimalSfx(currentAnimal.id);
-      window.setTimeout(() => speakPhrase('Hihi, geli ya!'), 480);
+      scheduleTimer(() => speakPhrase('Hihi, geli ya!'), 480);
     } else {
       playAnimalSound(currentAnimal, false);
     }
@@ -412,37 +463,38 @@ export function PeekabooAnimals({
     triggerHaptic('tap');
     playBubblePop(560);
     setCloudPop(true);
-    window.setTimeout(() => setCloudPop(false), 650);
+    scheduleTimer(() => setCloudPop(false), 650);
   }
 
-  function setupNextGuess(): void {
-    const nextIdx = (guessTargetIdx + 1 + Math.floor(Math.random() * 4)) % PEEKABOO_ANIMALS.length;
-    setGuessTargetIdx(nextIdx);
-    setGuessSolved(false);
-    const target = PEEKABOO_ANIMALS[nextIdx];
-    setGuessMsg(`Siapa yang bunyi "${target.soundWord}"?`);
-    playGuessClue(target);
-  }
-
-  const guessOptions = useMemo(() => {
-    const arr = [guessTarget];
-    for (let i = 0; i < PEEKABOO_ANIMALS.length && arr.length < 3; i++) {
-      const cand = PEEKABOO_ANIMALS[(guessTargetIdx + i * 3 + 1) % PEEKABOO_ANIMALS.length];
-      if (!arr.some((x) => x.id === cand.id)) arr.push(cand);
-    }
-    return arr.sort((a, b) => a.name.localeCompare(b.name));
-  }, [guessTarget, guessTargetIdx]);
+  const setupNextGuess = useCallback(
+    (avoidIdx?: number): void => {
+      clearAllTimers();
+      stopVoice();
+      const baseIdx = avoidIdx ?? guessTargetIdxRef.current;
+      const nextIdx = (baseIdx + 1 + Math.floor(Math.random() * 4)) % PEEKABOO_ANIMALS.length;
+      const target = PEEKABOO_ANIMALS[nextIdx];
+      guessTargetIdxRef.current = nextIdx;
+      setGuessTargetIdx(nextIdx);
+      setGuessOptions(buildGuessOptions(target));
+      setGuessSolved(false);
+      setGuessMsg(`Siapa yang bunyi "${target.soundWord}"?`);
+      playRealAnimalSfx(target.id);
+    },
+    [clearAllTimers]
+  );
 
   function answerGuess(choice: PeekabooAnimal): void {
     if (guessSolved) return;
     if (choice.id === guessTarget.id) {
+      clearAllTimers();
+      stopVoice();
       setGuessSolved(true);
       triggerHaptic('success');
       playBoingSound();
       playSuccessChime();
       fireConfetti({ count: 32 });
       playRealAnimalSfx(choice.id);
-      window.setTimeout(() => speakPhrase('Horeee! Betul sekali, kamu pintar!'), 580);
+      scheduleTimer(() => speakPhrase('Horeee! Betul sekali, kamu pintar!'), 580);
       setGuessMsg(`BAAA! Betul, itu ${choice.name} (${choice.soundWord})!`);
       const next = guessScore + 1;
       setGuessScore(next);
@@ -450,7 +502,8 @@ export function PeekabooAnimals({
         setRewarded(true);
         onComplete('sticker-peekaboo');
       }
-      window.setTimeout(setupNextGuess, 2000);
+      const solvedIdx = guessTargetIdx;
+      scheduleTimer(() => setupNextGuess(solvedIdx), 2100);
     } else {
       playBubblePop(250);
       setGuessMsg(`Itu ${choice.name}. Yuk dengar lagi!`);
@@ -467,7 +520,11 @@ export function PeekabooAnimals({
             role="tab"
             aria-selected={mode === 'peekaboo'}
             className={`pill-btn touch-safe ${mode === 'peekaboo' ? 'is-active' : ''}`}
-            onClick={() => setMode('peekaboo')}
+            onClick={() => {
+              clearAllTimers();
+              stopVoice();
+              setMode('peekaboo');
+            }}
           >
             🙈 Cilukba
           </button>

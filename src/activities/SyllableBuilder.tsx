@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { motion } from 'motion/react';
 import { IconSpeaker, VisualStarMeter } from '../components/Art.tsx';
-import { playBubblePop, playSuccessChime, speakPhrase } from '../lib/audio.ts';
+import { playBubblePop, playSuccessChime, speakPhrase, stopVoice } from '../lib/audio.ts';
 import { fireConfetti, triggerHaptic } from '../lib/confetti.ts';
 
 interface SyllableWord {
@@ -60,10 +60,14 @@ export function SyllableBuilder({
   }, [idx, word.first, word.second]);
 
   useEffect(() => {
-    speakPhrase(word.meaning);
     return () => {
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      stopVoice();
     };
+  }, []);
+
+  useEffect(() => {
+    speakPhrase(word.meaning);
   }, [word.meaning]);
 
   const pickSyllable = (part: string) => {

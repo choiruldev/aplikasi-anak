@@ -121,6 +121,7 @@ export function NumberGarden({ onComplete }: { onComplete: (stickerId: string) =
 
   const quizLockedRef = useRef(false);
   const quizTimerRef = useRef<number | null>(null);
+  const doneTimerRef = useRef<number | null>(null);
 
   const visibleCards = NUMBER_CARDS.slice(0, maxRange);
   const card = NUMBER_CARDS[Math.min(selectedNum, maxRange) - 1];
@@ -130,6 +131,7 @@ export function NumberGarden({ onComplete }: { onComplete: (stickerId: string) =
     playVoice('numbers-intro', 80);
     return () => {
       if (quizTimerRef.current !== null) window.clearTimeout(quizTimerRef.current);
+      if (doneTimerRef.current !== null) window.clearTimeout(doneTimerRef.current);
       stopVoice();
     };
   }, []);
@@ -181,7 +183,8 @@ export function NumberGarden({ onComplete }: { onComplete: (stickerId: string) =
         next.add(card.value);
         if (next.size >= 3 && !rewarded) {
           setRewarded(true);
-          window.setTimeout(() => {
+          doneTimerRef.current = window.setTimeout(() => {
+            doneTimerRef.current = null;
             playSuccessChime();
             playVoice('numbers-done');
             onComplete('sticker-numbers');

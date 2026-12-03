@@ -102,6 +102,7 @@ export function AlphabetGarden({ onComplete }: { onComplete: (stickerId: string)
   const [quizFeedback, setQuizFeedback] = useState<string | null>(null);
   const quizLockedRef = useRef(false);
   const quizTimerRef = useRef<number | null>(null);
+  const doneTimerRef = useRef<number | null>(null);
 
   const activePack = LETTER_PACKS.find((p) => p.id === packId) ?? LETTER_PACKS[0];
   const packItems = activePack.letters
@@ -116,6 +117,7 @@ export function AlphabetGarden({ onComplete }: { onComplete: (stickerId: string)
     playVoice('alphabet-intro', 80);
     return () => {
       if (quizTimerRef.current !== null) window.clearTimeout(quizTimerRef.current);
+      if (doneTimerRef.current !== null) window.clearTimeout(doneTimerRef.current);
       stopVoice();
     };
   }, []);
@@ -138,7 +140,8 @@ export function AlphabetGarden({ onComplete }: { onComplete: (stickerId: string)
         setRewarded(true);
         triggerHaptic('success');
         fireConfetti();
-        window.setTimeout(() => {
+        doneTimerRef.current = window.setTimeout(() => {
+          doneTimerRef.current = null;
           playSuccessChime();
           playVoice('alphabet-done');
           onComplete('sticker-alphabet');

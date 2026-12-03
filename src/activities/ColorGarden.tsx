@@ -74,6 +74,8 @@ export function ColorGarden({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const findLockedRef = useRef(false);
   const findTimerRef = useRef<number | null>(null);
+  const doneTimerRef = useRef<number | null>(null);
+  const mixTimerRef = useRef<number | null>(null);
 
   const targetFind = TODDLER_COLORS[findIdx % TODDLER_COLORS.length];
   const recipe = MIX_RECIPES[mixIdx % MIX_RECIPES.length];
@@ -83,6 +85,8 @@ export function ColorGarden({
     playVoice('color-toddler-intro', 80);
     return () => {
       if (findTimerRef.current !== null) window.clearTimeout(findTimerRef.current);
+      if (doneTimerRef.current !== null) window.clearTimeout(doneTimerRef.current);
+      if (mixTimerRef.current !== null) window.clearTimeout(mixTimerRef.current);
       stopVoice();
     };
   }, []);
@@ -92,7 +96,8 @@ export function ColorGarden({
       setRewarded(true);
       triggerHaptic('success');
       fireConfetti();
-      window.setTimeout(() => {
+      doneTimerRef.current = window.setTimeout(() => {
+        doneTimerRef.current = null;
         playSuccessChime();
         playVoice('color-toddler-done', 200);
         onComplete('sticker-colors');
@@ -165,7 +170,10 @@ export function ColorGarden({
     const nextStep = { ...mixStep, [which]: true };
     setMixStep(nextStep);
     if (nextStep.a && nextStep.b) {
-      window.setTimeout(triggerMixReveal, 260);
+      mixTimerRef.current = window.setTimeout(() => {
+        mixTimerRef.current = null;
+        triggerMixReveal();
+      }, 260);
     } else {
       playVoice(col.voiceId);
     }

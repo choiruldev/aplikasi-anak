@@ -118,6 +118,7 @@ export function TraceCanvas({ onComplete }: { onComplete: (stickerId: string) =>
   const isDrawingRef = useRef(false);
   const progressRef = useRef(0);
   const completedRef = useRef(false);
+  const doneTimerRef = useRef<number | null>(null);
   const crayonColorRef = useRef(crayonColor);
   crayonColorRef.current = crayonColor;
 
@@ -225,7 +226,10 @@ export function TraceCanvas({ onComplete }: { onComplete: (stickerId: string) =>
   useEffect(() => {
     const voiceIds = GLYPHS.map((g) => g.voiceId).filter((v): v is VoiceClipId => Boolean(v));
     preloadVoices(['trace-clear', 'trace-done', ...voiceIds]);
-    return () => stopVoice();
+    return () => {
+      if (doneTimerRef.current !== null) window.clearTimeout(doneTimerRef.current);
+      stopVoice();
+    };
   }, []);
 
   useEffect(() => {
@@ -273,7 +277,8 @@ export function TraceCanvas({ onComplete }: { onComplete: (stickerId: string) =>
         completedRef.current = true;
         triggerHaptic('success');
         fireConfetti();
-        window.setTimeout(() => {
+        doneTimerRef.current = window.setTimeout(() => {
+          doneTimerRef.current = null;
           playSuccessChime();
           onComplete('sticker-trace');
           playVoice('trace-done', 400);

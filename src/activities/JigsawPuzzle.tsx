@@ -227,6 +227,7 @@ export function JigsawPuzzle({ onComplete }: { onComplete: (stickerId: string) =
   const hasDraggedRef = useRef<boolean>(false);
   const [prompt, setPrompt] = useState('Seret atau ketuk keping ke kotak yang pas!');
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const doneTimerRef = useRef<number | null>(null);
 
   const picture = PICTURES[picIdx];
   const slots = useMemo(() => buildSlots(grid), [grid]);
@@ -234,7 +235,10 @@ export function JigsawPuzzle({ onComplete }: { onComplete: (stickerId: string) =
 
   useEffect(() => {
     preloadVoices(['puzzle-intro', 'puzzle-snap', 'puzzle-done', 'puzzle-new']);
-    return () => stopVoice();
+    return () => {
+      if (doneTimerRef.current !== null) window.clearTimeout(doneTimerRef.current);
+      stopVoice();
+    };
   }, []);
 
   const svgHeight = grid === '3x2' ? 516 : 464;
@@ -264,7 +268,8 @@ export function JigsawPuzzle({ onComplete }: { onComplete: (stickerId: string) =
       if (placedCount === slots.length) {
         triggerHaptic('success');
         fireConfetti();
-        window.setTimeout(() => {
+        doneTimerRef.current = window.setTimeout(() => {
+          doneTimerRef.current = null;
           playSuccessChime();
           onComplete('sticker-puzzle');
           setPrompt(`Yeaaay! Puzzle ${picture.title} selesai!`);

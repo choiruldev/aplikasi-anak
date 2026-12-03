@@ -1,7 +1,7 @@
-import { useRef, useState, type JSX, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type JSX, type PointerEvent as ReactPointerEvent } from 'react';
 import { motion } from 'motion/react';
 import { VisualStarMeter } from '../components/Art.tsx';
-import { playBubblePop, playGentlePop, playSuccessChime, speakPhrase } from '../lib/audio.ts';
+import { playBubblePop, playGentlePop, playSuccessChime, speakPhrase, stopVoice } from '../lib/audio.ts';
 import { fireConfetti, triggerHaptic } from '../lib/confetti.ts';
 
 type HabitMode = 'handwash' | 'brush' | 'tidy';
@@ -75,6 +75,10 @@ export function GoodHabits({
   const cleanedTeethRef = useRef<string[]>([]);
   cleanedHandsRef.current = cleanedHands;
   cleanedTeethRef.current = cleanedTeeth;
+
+  useEffect(() => {
+    return () => stopVoice();
+  }, []);
 
   function markModeDone(finishedMode: HabitMode, praise: string): void {
     triggerHaptic('success');

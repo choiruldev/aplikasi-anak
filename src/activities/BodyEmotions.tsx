@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import { motion } from 'motion/react';
 import { IconSpeaker, VisualStarMeter } from '../components/Art.tsx';
-import { playBubblePop, playGentlePop, playSuccessChime, speakPhrase } from '../lib/audio.ts';
+import { playBubblePop, playGentlePop, playSuccessChime, speakPhrase, stopVoice } from '../lib/audio.ts';
 import { fireConfetti, triggerHaptic } from '../lib/confetti.ts';
 
 type BodyPartId = 'mata' | 'hidung' | 'mulut' | 'telinga' | 'tangan' | 'kaki';
@@ -91,12 +91,16 @@ export function BodyEmotions({
   const story = STORIES[storyIdx % STORIES.length];
 
   useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      stopVoice();
+    };
+  }, []);
+
+  useEffect(() => {
     if (tab === 'emotions') {
       speakPhrase(story.scene);
     }
-    return () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    };
   }, [tab, storyIdx, story.scene]);
 
   function tapBodyPart(part: BodyPartId): void {
@@ -158,6 +162,11 @@ export function BodyEmotions({
               aria-selected={tab === 'body'}
               className={`pill-btn touch-safe ${tab === 'body' ? 'is-active' : ''}`}
               onClick={() => {
+                if (timerRef.current !== null) {
+                  window.clearTimeout(timerRef.current);
+                  timerRef.current = null;
+                }
+                stopVoice();
                 lockedRef.current = false;
                 setTab('body');
                 setFeedback('Ketuk mata, telinga, tangan, atau kaki!');

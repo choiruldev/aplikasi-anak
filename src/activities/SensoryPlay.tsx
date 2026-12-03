@@ -116,6 +116,7 @@ export function SensoryPlay({ onComplete }: { onComplete: (stickerId: string) =>
   const [status, setStatus] = useState('Ketuk bilah nada atau drum ritmis!');
 
   const songTimersRef = useRef<number[]>([]);
+  const doneTimerRef = useRef<number | null>(null);
   const activeSong = NURSERY_SONGS[selectedSongIdx];
   const expectedBarId =
     studioMode === 'follow' ? activeSong.notes[followStep % activeSong.notes.length]?.barId : null;
@@ -123,6 +124,7 @@ export function SensoryPlay({ onComplete }: { onComplete: (stickerId: string) =>
   useEffect(() => {
     preloadVoices(['sensory-xylo-tab', ...BARS.map((b) => b.voiceId)]);
     return () => {
+      if (doneTimerRef.current !== null) window.clearTimeout(doneTimerRef.current);
       stopVoice();
       stopSong();
     };
@@ -141,7 +143,8 @@ export function SensoryPlay({ onComplete }: { onComplete: (stickerId: string) =>
         setRewarded(true);
         triggerHaptic('success');
         fireConfetti();
-        window.setTimeout(() => {
+        doneTimerRef.current = window.setTimeout(() => {
+          doneTimerRef.current = null;
           playSuccessChime();
           onComplete('sticker-sensory');
         }, 450);

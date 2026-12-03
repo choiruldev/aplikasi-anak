@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import { motion } from 'motion/react';
 import { IconSpeaker, VisualStarMeter } from '../components/Art.tsx';
-import { playBubblePop, playGentlePop, playSuccessChime, speakPhrase } from '../lib/audio.ts';
+import { playBubblePop, playGentlePop, playSuccessChime, speakPhrase, stopVoice } from '../lib/audio.ts';
 import { fireConfetti, triggerHaptic } from '../lib/confetti.ts';
 
 type ObjKind = 'elephant' | 'mouse' | 'watermelon' | 'cherry' | 'bus' | 'bike' | 'tree' | 'flower' | 'house' | 'cup';
@@ -152,14 +152,18 @@ export function SizeSorter({
   const orderKind = ORDER_KINDS[orderRound % ORDER_KINDS.length];
 
   useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      stopVoice();
+    };
+  }, []);
+
+  useEffect(() => {
     if (level === 'compare') {
       speakPhrase(`Mana yang lebih ${current.ask}?`);
     } else {
       speakPhrase('Urutkan dari kecil, sedang, lalu besar!');
     }
-    return () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    };
   }, [level, roundIdx, current.ask]);
 
   function choosePair(picked: 'besar' | 'kecil'): void {

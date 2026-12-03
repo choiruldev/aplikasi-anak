@@ -306,6 +306,8 @@ export function App(): JSX.Element {
   const handleLaunchSimulation = (key: SimulationKey) => {
     const mod = SIMULATION_MODULES.find((m) => m.key === key);
     if (!mod) return;
+    stopVoice();
+    if (isLullabyPlaying()) stopLullabyBgm();
     unlockAudio();
     if (isModuleLockedByLimit(mod.isBabyTool, isGameTimeUp)) {
       setParentOpen(true);

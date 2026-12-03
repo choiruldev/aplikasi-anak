@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import { motion } from 'motion/react';
 import { IconSpeaker, VisualStarMeter } from '../components/Art.tsx';
-import { playBubblePop, playGentlePop, playSuccessChime, speakPhrase } from '../lib/audio.ts';
+import { playBubblePop, playGentlePop, playSuccessChime, speakPhrase, stopVoice } from '../lib/audio.ts';
 import { fireConfetti, triggerHaptic } from '../lib/confetti.ts';
 
 type WordCategory = 'Buah' | 'Rumah' | 'Kendaraan';
@@ -78,6 +78,7 @@ export function FirstWords({
   useEffect(() => {
     return () => {
       if (quizTimerRef.current !== null) window.clearTimeout(quizTimerRef.current);
+      stopVoice();
     };
   }, []);
 
@@ -149,7 +150,15 @@ export function FirstWords({
           <button
             type="button"
             className={`pill-btn touch-safe ${mode === 'explore' ? 'is-active' : ''}`}
-            onClick={() => setMode('explore')}
+            onClick={() => {
+              if (quizTimerRef.current !== null) {
+                window.clearTimeout(quizTimerRef.current);
+                quizTimerRef.current = null;
+              }
+              quizLockedRef.current = false;
+              stopVoice();
+              setMode('explore');
+            }}
           >
             Kartu (18)
           </button>
