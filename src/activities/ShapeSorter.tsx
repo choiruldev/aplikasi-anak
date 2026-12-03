@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type JSX, type PointerEvent as ReactPointerEvent } from 'react';
 import { IconSpeaker, ShapeGlyph, VisualStarMeter, type ShapeId } from '../components/Art';
 import {
+  playBubblePop,
   playGentlePop,
   playStepNote,
   playSuccessChime,
@@ -9,7 +10,7 @@ import {
   stopVoice,
   type VoiceClipId
 } from '../lib/audio';
-import { findSnapTarget, type Point, type SnapSlot } from '../lib/geometry';
+import { distance, findSnapTarget, type Point, type SnapSlot } from '../lib/geometry';
 import { fireConfetti, triggerHaptic } from '../lib/confetti';
 
 interface ShapeDef {
@@ -121,6 +122,8 @@ export function ShapeSorter({ onComplete }: { onComplete: (stickerId: string) =>
   const [board, setBoard] = useState(() => buildRound(0, 'easy4'));
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const draggingIdRef = useRef<string | null>(null);
+  const dragStartRef = useRef<Point | null>(null);
+  const hasDraggedRef = useRef<boolean>(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [prompt, setPrompt] = useState('Seret atau ketuk bentuk ke bayangan yang pas!');
   const [currentClip, setCurrentClip] = useState<VoiceClipId>('shapes-intro');
@@ -184,19 +187,22 @@ export function ShapeSorter({ onComplete }: { onComplete: (stickerId: string) =>
       // Safe fallback
     }
     playGentlePop();
+    const pt = toSvgPoint(e.clientX, e.clientY);
+    dragStartRef.current = pt;
+    hasDraggedRef.current = false;
     draggingIdRef.current = piece.id;
     setDraggingId(piece.id);
     setSelectedId(piece.id);
-    const pt = toSvgPoint(e.clientX, e.clientY);
-    setBoard((prev) => ({
-      ...prev,
-      pieces: prev.pieces.map((p) => (p.id === piece.id ? { ...p, pos: pt } : p))
-    }));
+    setPrompt(`${piece.shape.label} dipilih. Seret atau ketuk lubang yang cocok!`);
   }
 
   function handlePointerMove(e: ReactPointerEvent<SVGGElement>, piece: PieceState): void {
     if (draggingIdRef.current !== piece.id) return;
     const pt = toSvgPoint(e.clientX, e.clientY);
+    if (!hasDraggedRef.current && dragStartRef.current && distance(dragStartRef.current, pt) > 8) {
+      hasDraggedRef.current = true;
+    }
+    if (!hasDraggedRef.current) return;
     setBoard((prev) => ({
       ...prev,
       pieces: prev.pieces.map((p) => (p.id === piece.id ? { ...p, pos: pt } : p))
@@ -212,19 +218,33 @@ export function ShapeSorter({ onComplete }: { onComplete: (stickerId: string) =>
     } catch {
       // Ignore release capture errors
     }
+    const didDrag = hasDraggedRef.current;
     draggingIdRef.current = null;
+    dragStartRef.current = null;
+    hasDraggedRef.current = false;
     setDraggingId(null);
+
+    // Pure tap (no drag): keep piece selected cleanly at home so child can tap target slot
+    if (!didDrag) return;
 
     const pt = toSvgPoint(e.clientX, e.clientY);
     const occupied = new Set(
       board.pieces.map((p) => p.placedSlotId).filter((id): id is string => id !== null)
     );
-    const hit = findSnapTarget(pt, board.slots, piece.shape.kind, occupied, 58);
+    const hit = findSnapTarget(pt, board.slots, piece.shape.kind, occupied, 62);
     if (hit) {
       const fullSlot = board.slots.find((s) => s.id === hit.id)!;
       setSelectedId(null);
       finishPlacement(piece.id, fullSlot);
     } else {
+      // If dropped over the upper board on a wrong slot, give gentle audio + text hint
+      if (pt.y < 215) {
+        triggerHaptic('tap');
+        playBubblePop(220);
+        setPrompt(`Belum pas! Cari lubang ${piece.shape.label} ya!`);
+        setCurrentClip(piece.shape.hintVoice);
+        playVoice(piece.shape.hintVoice);
+      }
       setBoard((prev) => ({
         ...prev,
         pieces: prev.pieces.map((p) => (p.id === piece.id ? { ...p, pos: { ...p.home } } : p))
@@ -372,7 +392,12 @@ export function ShapeSorter({ onComplete }: { onComplete: (stickerId: string) =>
             </g>
           ))}
 
-          {board.pieces.map((piece) => {
+          {[...board.pieces]
+            .sort((a, b) => {
+              const rank = (p: PieceState) => (p.id === draggingId ? 2 : p.placedSlotId ? 0 : 1);
+              return rank(a) - rank(b);
+            })
+            .map((piece) => {
             const isSelected = selectedId === piece.id && !piece.placedSlotId;
             const isDragging = draggingId === piece.id;
             const scale = isDragging ? 1.12 : 1;
@@ -384,12 +409,6 @@ export function ShapeSorter({ onComplete }: { onComplete: (stickerId: string) =>
                 onPointerMove={(e) => handlePointerMove(e, piece)}
                 onPointerUp={(e) => handlePointerUp(e, piece)}
                 onPointerCancel={(e) => handlePointerUp(e, piece)}
-                onClick={() => {
-                  if (piece.placedSlotId) return;
-                  playGentlePop();
-                  setSelectedId(piece.id);
-                  setPrompt(`${piece.shape.label} dipilih. Ketuk lubang yang cocok di atas!`);
-                }}
                 onKeyDown={(e) => {
                   if ((e.key === 'Enter' || e.key === ' ') && !piece.placedSlotId) {
                     e.preventDefault();

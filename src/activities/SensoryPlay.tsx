@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import { VisualStarMeter } from '../components/Art.tsx';
 import {
-  playBubblePop,
-  playGentlePop,
   playNote,
   playRustleSound,
   playSuccessChime,
@@ -249,7 +247,18 @@ export function SensoryPlay({ onComplete }: { onComplete: (stickerId: string) =>
             Ikuti Lampu
           </button>
         </div>
-        <VisualStarMeter count={Math.min(5, tapsCount)} total={5} />
+        <div className="game-top-tools">
+          {studioMode === 'follow' && (
+            <button
+              type="button"
+              className="btn-outline touch-safe"
+              onClick={() => playNurseryMelody(activeSong)}
+            >
+              {playingSongId === activeSong.id ? '⏹ Stop' : '▶ Contoh'}
+            </button>
+          )}
+          <VisualStarMeter count={Math.min(5, tapsCount)} total={5} />
+        </div>
       </div>
 
       {/* 5 Indonesian nursery melodies */}
@@ -338,8 +347,10 @@ export function SensoryPlay({ onComplete }: { onComplete: (stickerId: string) =>
           className="percussion-pad"
           onClick={() => {
             triggerHaptic('tap');
-            playGentlePop();
-            playBubblePop(540);
+            // Sparkling harmonic metallic handbell chime (fundamental + bright overtones)
+            playNote(1046.5, 0.72, 0.2);
+            playNote(2093.0, 0.45, 0.09);
+            playNote(2793.8, 0.3, 0.05);
             setStatus('Ting! Lonceng');
             registerProgress();
           }}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type JSX, type PointerEvent as ReactPointerEvent } from 'react';
-import { TapHintFinger, VisualStarMeter } from '../components/Art.tsx';
+import { motion } from 'motion/react';
+import { IconSpeaker, TapHintFinger, VisualStarMeter } from '../components/Art.tsx';
 import {
   playBubblePop,
   playNote,
@@ -34,10 +35,25 @@ const TODDLER_COLORS: ToddlerColorItem[] = [
 ];
 
 const MIX_RECIPES = [
-  { a: 'merah', b: 'kuning', result: 'jingga', label: 'Merah + Kuning = Jingga' },
-  { a: 'biru', b: 'kuning', result: 'hijau', label: 'Biru + Kuning = Hijau' },
-  { a: 'merah', b: 'biru', result: 'ungu', label: 'Merah + Biru = Ungu' }
+  { a: 'merah', b: 'kuning', result: 'jingga', label: 'Merah dan Kuning jadi Jingga!' },
+  { a: 'biru', b: 'kuning', result: 'hijau', label: 'Biru dan Kuning jadi Hijau!' },
+  { a: 'merah', b: 'biru', result: 'ungu', label: 'Merah dan Biru jadi Ungu!' }
 ];
+
+function shuffleColors(list: ToddlerColorItem[]): ToddlerColorItem[] {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function buildFindChoices(targetIdx: number): ToddlerColorItem[] {
+  const target = TODDLER_COLORS[targetIdx % TODDLER_COLORS.length];
+  const others = shuffleColors(TODDLER_COLORS.filter((c) => c.id !== target.id)).slice(0, 2);
+  return shuffleColors([target, ...others]);
+}
 
 export function ColorGarden({
   onComplete
@@ -49,18 +65,26 @@ export function ColorGarden({
   const [rewarded, setRewarded] = useState(false);
   const [featuredColor, setFeaturedColor] = useState<ToddlerColorItem>(TODDLER_COLORS[0]);
   const [findIdx, setFindIdx] = useState(0);
+  const [findChoices, setFindChoices] = useState<ToddlerColorItem[]>(() => buildFindChoices(0));
   const [findScore, setFindScore] = useState(0);
   const [mixIdx, setMixIdx] = useState(0);
   const [mixRevealed, setMixRevealed] = useState(false);
+  const [mixStep, setMixStep] = useState<{ a: boolean; b: boolean }>({ a: false, b: false });
 
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const findLockedRef = useRef(false);
+  const findTimerRef = useRef<number | null>(null);
+
   const targetFind = TODDLER_COLORS[findIdx % TODDLER_COLORS.length];
   const recipe = MIX_RECIPES[mixIdx % MIX_RECIPES.length];
 
   useEffect(() => {
     preloadVoices(['color-toddler-intro', 'color-toddler-done', ...TODDLER_COLORS.map((c) => c.voiceId)]);
     playVoice('color-toddler-intro', 80);
-    return () => stopVoice();
+    return () => {
+      if (findTimerRef.current !== null) window.clearTimeout(findTimerRef.current);
+      stopVoice();
+    };
   }, []);
 
   function rewardIfNeeded(count: number): void {
@@ -90,27 +114,30 @@ export function ColorGarden({
   }
 
   function handleBackdropTouch(e: ReactPointerEvent<HTMLDivElement>): void {
-    // Fixed: ignore any click inside buttons or interactive children
     if ((e.target as HTMLElement).closest('button')) return;
     triggerHaptic('tap');
     playNote(featuredColor.noteFreq, 0.35, 0.2);
   }
 
-  const findChoices = [
-    targetFind,
-    TODDLER_COLORS[(findIdx + 2) % TODDLER_COLORS.length],
-    TODDLER_COLORS[(findIdx + 4) % TODDLER_COLORS.length]
-  ].sort((a, b) => a.id.localeCompare(b.id));
-
   function handleFindPick(picked: ToddlerColorItem): void {
+    if (findLockedRef.current) return;
     if (picked.id === targetFind.id) {
+      findLockedRef.current = true;
       triggerHaptic('success');
       playSuccessChime();
       fireConfetti({ count: 24 });
       const next = findScore + 1;
       setFindScore(next);
       rewardIfNeeded(next + 1);
-      window.setTimeout(() => setFindIdx((i) => (i + 1) % TODDLER_COLORS.length), 850);
+      const nextIdx = (findIdx + 1) % TODDLER_COLORS.length;
+      findTimerRef.current = window.setTimeout(() => {
+        findTimerRef.current = null;
+        findLockedRef.current = false;
+        setFindIdx(nextIdx);
+        setFindChoices(buildFindChoices(nextIdx));
+        // Automatically speak the NEW target color so pre-reading toddlers know what to find!
+        playVoice(TODDLER_COLORS[nextIdx].voiceId, 80);
+      }, 850);
     } else {
       playBubblePop(240);
       playVoice(targetFind.voiceId);
@@ -118,6 +145,31 @@ export function ColorGarden({
   }
 
   const colorById = (id: string) => TODDLER_COLORS.find((c) => c.id === id) ?? TODDLER_COLORS[0];
+
+  function triggerMixReveal(): void {
+    if (mixRevealed) return;
+    setMixStep({ a: true, b: true });
+    setMixRevealed(true);
+    triggerHaptic('success');
+    playSuccessChime();
+    fireConfetti({ count: 24 });
+    speakPhrase(recipe.label);
+    rewardIfNeeded(4);
+  }
+
+  function tapMixIngredient(which: 'a' | 'b'): void {
+    if (mixRevealed) return;
+    const col = colorById(which === 'a' ? recipe.a : recipe.b);
+    triggerHaptic('tap');
+    playNote(col.noteFreq, 0.3, 0.22);
+    const nextStep = { ...mixStep, [which]: true };
+    setMixStep(nextStep);
+    if (nextStep.a && nextStep.b) {
+      window.setTimeout(triggerMixReveal, 260);
+    } else {
+      playVoice(col.voiceId);
+    }
+  }
 
   return (
     <section
@@ -138,6 +190,7 @@ export function ColorGarden({
             aria-selected={mode === 'find'}
             className={`pill-btn touch-safe ${mode === 'find' ? 'is-active' : ''}`}
             onClick={() => {
+              findLockedRef.current = false;
               setMode('find');
               playVoice(targetFind.voiceId, 80);
             }}
@@ -152,29 +205,50 @@ export function ColorGarden({
             onClick={() => {
               setMode('mix');
               setMixRevealed(false);
+              setMixStep({ a: false, b: false });
             }}
           >
             Campur
           </button>
         </div>
-        <VisualStarMeter count={Math.min(5, visitedColors.size + findScore)} total={5} />
+        <div className="game-top-tools">
+          {mode === 'find' && (
+            <button
+              type="button"
+              className="icon-tool-btn"
+              onClick={() => playVoice(targetFind.voiceId)}
+              aria-label="Dengar warna target"
+            >
+              <IconSpeaker size={18} />
+            </button>
+          )}
+          <VisualStarMeter count={Math.min(5, visitedColors.size + findScore)} total={5} />
+        </div>
       </div>
 
       {mode === 'explore' && (
         <>
-          <div className="color-hero-showcase" style={{ borderColor: featuredColor.hex }}>
+          <motion.div
+            key={featuredColor.id}
+            initial={{ scale: 0.95 }}
+            animate={{ scale: 1 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 22 }}
+            className="color-hero-showcase"
+            style={{ borderColor: featuredColor.hex }}
+          >
             <span className="word-card-emoji" aria-hidden="true">{featuredColor.emoji}</span>
             <strong style={{ color: featuredColor.hex }}>{featuredColor.name}</strong>
             <span>{featuredColor.itemTitle} {featuredColor.name.toLowerCase()}</span>
-          </div>
+          </motion.div>
 
           <div className="edu-cards-grid">
             {TODDLER_COLORS.map((c, idx) => (
-              <button
+              <motion.button
                 key={c.id}
                 type="button"
                 className="color-big-tile"
                 style={{ backgroundColor: c.hex, color: '#ffffff' }}
+                whileTap={{ scale: 0.92 }}
                 onClick={() => handleSelectColor(c)}
               >
                 {visitedColors.size === 0 && idx === 0 && (
@@ -182,7 +256,7 @@ export function ColorGarden({
                 )}
                 <span style={{ fontSize: '1.8rem' }} aria-hidden="true">{c.emoji}</span>
                 <strong>{c.name}</strong>
-              </button>
+              </motion.button>
             ))}
           </div>
         </>
@@ -195,16 +269,17 @@ export function ColorGarden({
           </h2>
           <div className="edu-cards-grid">
             {findChoices.map((c) => (
-              <button
+              <motion.button
                 key={c.id}
                 type="button"
                 className="edu-word-card"
                 style={{ backgroundColor: c.lightHex, borderColor: c.hex }}
+                whileTap={{ scale: 0.92 }}
                 onClick={() => handleFindPick(c)}
               >
                 <span className="word-card-emoji" aria-hidden="true">{c.emoji}</span>
                 <strong>{c.itemTitle}</strong>
-              </button>
+              </motion.button>
             ))}
           </div>
         </div>
@@ -212,34 +287,45 @@ export function ColorGarden({
 
       {mode === 'mix' && (
         <div className="habit-visual-stage">
-          <h2 className="edu-prompt-title">Campur 2 Warna!</h2>
+          <h2 className="edu-prompt-title">
+            {mixRevealed ? recipe.label : 'Ketuk kedua warna untuk mencampur!'}
+          </h2>
           <div className="mix-equation-row">
-            <span className="mix-blob" style={{ backgroundColor: colorById(recipe.a).hex }}>
+            <motion.button
+              type="button"
+              className="mix-blob"
+              style={{ backgroundColor: colorById(recipe.a).hex, border: mixStep.a ? '3px solid #182421' : 'none', cursor: 'pointer' }}
+              animate={mixRevealed ? { x: 14, scale: 0.92 } : mixStep.a ? { scale: 1.08 } : { x: 0, scale: 1 }}
+              whileTap={{ scale: 0.9 }}
+              onClick={() => tapMixIngredient('a')}
+            >
               {colorById(recipe.a).name}
-            </span>
+            </motion.button>
             <strong>+</strong>
-            <span className="mix-blob" style={{ backgroundColor: colorById(recipe.b).hex }}>
+            <motion.button
+              type="button"
+              className="mix-blob"
+              style={{ backgroundColor: colorById(recipe.b).hex, border: mixStep.b ? '3px solid #182421' : 'none', cursor: 'pointer' }}
+              animate={mixRevealed ? { x: -14, scale: 0.92 } : mixStep.b ? { scale: 1.08 } : { x: 0, scale: 1 }}
+              whileTap={{ scale: 0.9 }}
+              onClick={() => tapMixIngredient('b')}
+            >
               {colorById(recipe.b).name}
-            </span>
+            </motion.button>
             <strong>=</strong>
-            <button
+            <motion.button
               type="button"
               className="mix-result-btn"
+              animate={mixRevealed ? { scale: [0.85, 1.15, 1] } : { scale: 1 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 18 }}
               style={{
                 backgroundColor: mixRevealed ? colorById(recipe.result).hex : 'var(--ground)',
                 color: mixRevealed ? '#ffffff' : 'var(--ink)'
               }}
-              onClick={() => {
-                setMixRevealed(true);
-                triggerHaptic('success');
-                playSuccessChime();
-                fireConfetti({ count: 24 });
-                speakPhrase(recipe.label);
-                rewardIfNeeded(4);
-              }}
+              onClick={triggerMixReveal}
             >
-              {mixRevealed ? colorById(recipe.result).name : 'Ketuk!'}
-            </button>
+              {mixRevealed ? colorById(recipe.result).name : 'Campur!'}
+            </motion.button>
           </div>
           {mixRevealed && (
             <button
@@ -247,6 +333,7 @@ export function ColorGarden({
               className="btn-primary-calm"
               onClick={() => {
                 setMixRevealed(false);
+                setMixStep({ a: false, b: false });
                 setMixIdx((i) => (i + 1) % MIX_RECIPES.length);
               }}
             >

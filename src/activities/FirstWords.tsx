@@ -1,4 +1,5 @@
-import { useMemo, useState, type JSX } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
+import { motion } from 'motion/react';
 import { IconSpeaker, VisualStarMeter } from '../components/Art.tsx';
 import { playBubblePop, playGentlePop, playSuccessChime, speakPhrase } from '../lib/audio.ts';
 import { fireConfetti, triggerHaptic } from '../lib/confetti.ts';
@@ -39,6 +40,20 @@ const WORDS: WordCard[] = [
   { id: 'kapal', idLabel: 'Kapal', enLabel: 'Boat', category: 'Kendaraan', tint: '#E6F6F9', color: '#12899C', emoji: '⛵' }
 ];
 
+function shuffleCards<T>(arr: T[]): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function buildWordChoices(target: WordCard): WordCard[] {
+  const others = shuffleCards(WORDS.filter((w) => w.category === target.category && w.id !== target.id)).slice(0, 2);
+  return shuffleCards([target, ...others]);
+}
+
 export function FirstWords({
   onComplete
 }: {
@@ -50,14 +65,24 @@ export function FirstWords({
   const [tappedIds, setTappedIds] = useState<string[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [quizTarget, setQuizTarget] = useState<WordCard>(WORDS[0]);
+  const [quizChoices, setQuizChoices] = useState<WordCard[]>(() => buildWordChoices(WORDS[0]));
   const [quizScore, setQuizScore] = useState(0);
   const [quizMsg, setQuizMsg] = useState('Ketuk gambar sesuai kata!');
   const [rewarded, setRewarded] = useState(false);
 
+  const quizLockedRef = useRef(false);
+  const quizTimerRef = useRef<number | null>(null);
+
   const visibleWords = WORDS.filter((w) => w.category === category);
 
-  function speakCard(w: WordCard): void {
-    speakPhrase(bilingual ? w.enLabel : w.idLabel, bilingual ? 'en-US' : 'id-ID');
+  useEffect(() => {
+    return () => {
+      if (quizTimerRef.current !== null) window.clearTimeout(quizTimerRef.current);
+    };
+  }, []);
+
+  function speakCard(w: WordCard, useEnglish = bilingual): void {
+    speakPhrase(useEnglish ? w.enLabel : w.idLabel, useEnglish ? 'en-US' : 'id-ID');
   }
 
   function handleTap(word: WordCard): void {
@@ -78,37 +103,39 @@ export function FirstWords({
     }
   }
 
-  function nextQuiz(cat: WordCategory = category): void {
+  function nextQuiz(cat: WordCategory = category, avoidId?: string, useEnglish = bilingual): void {
+    if (quizTimerRef.current !== null) {
+      window.clearTimeout(quizTimerRef.current);
+      quizTimerRef.current = null;
+    }
+    quizLockedRef.current = false;
     const list = WORDS.filter((w) => w.category === cat);
-    const chosen = list[Math.floor(Math.random() * list.length)] ?? WORDS[0];
+    const eligible = avoidId && list.length > 1 ? list.filter((w) => w.id !== avoidId) : list;
+    const chosen = eligible[Math.floor(Math.random() * eligible.length)] ?? WORDS[0];
     setQuizTarget(chosen);
-    setQuizMsg(`Mana ${bilingual ? chosen.enLabel : chosen.idLabel}?`);
-    speakCard(chosen);
+    setQuizChoices(buildWordChoices(chosen));
+    setQuizMsg(useEnglish ? `Where is ${chosen.enLabel}?` : `Mana ${chosen.idLabel}?`);
+    speakCard(chosen, useEnglish);
   }
 
-  const quizChoices = useMemo(() => {
-    const list = WORDS.filter((w) => w.category === quizTarget.category);
-    const arr = [quizTarget];
-    for (const item of list) {
-      if (arr.length >= 3) break;
-      if (!arr.some((x) => x.id === item.id)) arr.push(item);
-    }
-    return arr.sort((a, b) => a.id.localeCompare(b.id));
-  }, [quizTarget]);
-
   function answerQuiz(choice: WordCard): void {
+    if (quizLockedRef.current) return;
     if (choice.id === quizTarget.id) {
+      quizLockedRef.current = true;
       triggerHaptic('success');
       playSuccessChime();
       fireConfetti({ count: 24 });
       const next = quizScore + 1;
       setQuizScore(next);
-      setQuizMsg(`Hebat! Ini ${bilingual ? choice.enLabel : choice.idLabel}!`);
+      setQuizMsg(bilingual ? `Great! This is ${choice.enLabel}!` : `Hebat! Ini ${choice.idLabel}!`);
       if (next >= 3 && !rewarded) {
         setRewarded(true);
         onComplete('sticker-alphabet');
       }
-      window.setTimeout(() => nextQuiz(), 1000);
+      quizTimerRef.current = window.setTimeout(() => {
+        quizTimerRef.current = null;
+        nextQuiz(category, choice.id);
+      }, 1000);
     } else {
       playBubblePop(250);
       speakCard(quizTarget);
@@ -131,7 +158,7 @@ export function FirstWords({
             className={`pill-btn touch-safe ${mode === 'quiz' ? 'is-active' : ''}`}
             onClick={() => {
               setMode('quiz');
-              nextQuiz();
+              nextQuiz(category);
             }}
           >
             Cari ({quizScore})
@@ -142,7 +169,14 @@ export function FirstWords({
           <button
             type="button"
             className={`pill-btn touch-safe ${bilingual ? 'is-active' : ''}`}
-            onClick={() => setBilingual((v) => !v)}
+            onClick={() => {
+              const nextLang = !bilingual;
+              setBilingual(nextLang);
+              if (mode === 'quiz') {
+                setQuizMsg(nextLang ? `Where is ${quizTarget.enLabel}?` : `Mana ${quizTarget.idLabel}?`);
+                speakCard(quizTarget, nextLang);
+              }
+            }}
           >
             {bilingual ? 'EN' : 'ID'}
           </button>
@@ -178,16 +212,17 @@ export function FirstWords({
       {mode === 'explore' ? (
         <div className="edu-cards-grid">
           {visibleWords.map((word) => (
-            <button
+            <motion.button
               key={word.id}
               type="button"
               className={`edu-word-card ${activeId === word.id ? 'is-active' : ''}`}
               style={{ backgroundColor: word.tint }}
+              whileTap={{ scale: 0.92 }}
               onClick={() => handleTap(word)}
             >
               <span className="word-card-emoji" aria-hidden="true">{word.emoji}</span>
               <strong style={{ color: word.color }}>{bilingual ? word.enLabel : word.idLabel}</strong>
-            </button>
+            </motion.button>
           ))}
         </div>
       ) : (
@@ -195,16 +230,17 @@ export function FirstWords({
           <h2 className="edu-prompt-title">{quizMsg}</h2>
           <div className="edu-cards-grid">
             {quizChoices.map((choice) => (
-              <button
+              <motion.button
                 key={choice.id}
                 type="button"
                 className="edu-word-card"
                 style={{ backgroundColor: choice.tint }}
+                whileTap={{ scale: 0.92 }}
                 onClick={() => answerQuiz(choice)}
               >
                 <span className="word-card-emoji" aria-hidden="true">{choice.emoji}</span>
                 <strong>{bilingual ? choice.enLabel : choice.idLabel}</strong>
-              </button>
+              </motion.button>
             ))}
           </div>
         </div>

@@ -255,11 +255,21 @@ export function HighContrastCards({ onComplete }: Props): JSX.Element {
     const id = window.setInterval(() => {
       setIndex((prevIdx) => {
         const nextIdx = (prevIdx + 1) % CARDS.length;
+        const nextId = CARDS[nextIdx].id;
+        setSeenIds((prev) => {
+          if (prev.includes(nextId)) return prev;
+          const updated = [...prev, nextId];
+          if (updated.length >= 6 && !completedRef.current) {
+            completedRef.current = true;
+            onComplete?.();
+          }
+          return updated;
+        });
         return nextIdx;
       });
     }, 15000);
     return () => window.clearInterval(id);
-  }, [autoSlide]);
+  }, [autoSlide, onComplete]);
 
   return (
     <div className="baby-tool-wrap">

@@ -61,7 +61,7 @@ export function ColoringBook({ onComplete }: { onComplete: (stickerId: string) =
   const [templateIdx, setTemplateIdx] = useState(0);
   const [selectedColor, setSelectedColor] = useState<PaletteColor>(PALETTE[0]);
   const [filledParts, setFilledParts] = useState<Record<string, string>>({});
-  const [brushSize, setBrushSize] = useState<number>(18);
+  const [brushSize, setBrushSize] = useState<number>(20);
   const [strokes, setStrokes] = useState<DoodleStroke[]>([]);
   const [currentVoice, setCurrentVoice] = useState<VoiceClipId>('coloring-intro');
   const [statusLabel, setStatusLabel] = useState('Pilih warna lalu ketuk gambar!');
@@ -69,6 +69,7 @@ export function ColoringBook({ onComplete }: { onComplete: (stickerId: string) =
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const isPainting = useRef(false);
+  const strokesRef = useRef<DoodleStroke[]>([]);
   const activeStrokeRef = useRef<DoodleStroke | null>(null);
   const rewardedRef = useRef(false);
 
@@ -124,6 +125,7 @@ export function ColoringBook({ onComplete }: { onComplete: (stickerId: string) =
   }
 
   useEffect(() => {
+    strokesRef.current = strokes;
     if (tab === 'music') {
       redrawCanvas(strokes);
     }
@@ -180,9 +182,7 @@ export function ColoringBook({ onComplete }: { onComplete: (stickerId: string) =
     const { x, y, normY } = getLogicalPoint(e);
     const stroke: DoodleStroke = { color: selectedColor.hex, width: brushSize, points: [{ x, y }] };
     activeStrokeRef.current = stroke;
-    const nextList = [...strokes, stroke];
-    setStrokes(nextList);
-    redrawCanvas(nextList);
+    redrawCanvas([...strokesRef.current, stroke]);
     playHarmonicGlide(normY);
   }
 
@@ -190,7 +190,7 @@ export function ColoringBook({ onComplete }: { onComplete: (stickerId: string) =
     if (!isPainting.current || !activeStrokeRef.current) return;
     const { x, y, normY } = getLogicalPoint(e);
     activeStrokeRef.current.points.push({ x, y });
-    redrawCanvas([...strokes.slice(0, -1), activeStrokeRef.current]);
+    redrawCanvas([...strokesRef.current, activeStrokeRef.current]);
     playHarmonicGlide(normY);
   }
 
@@ -204,8 +204,10 @@ export function ColoringBook({ onComplete }: { onComplete: (stickerId: string) =
     }
     if (isPainting.current && activeStrokeRef.current) {
       const committed = activeStrokeRef.current;
-      setStrokes((prev) => [...prev.slice(0, -1), { ...committed, points: [...committed.points] }]);
-      if (!rewardedRef.current && strokes.length >= 3) {
+      const nextList = [...strokesRef.current, { ...committed, points: [...committed.points] }];
+      strokesRef.current = nextList;
+      setStrokes(nextList);
+      if (!rewardedRef.current && nextList.length >= 3) {
         rewardedRef.current = true;
         onComplete('sticker-coloring');
       }
@@ -270,6 +272,19 @@ export function ColoringBook({ onComplete }: { onComplete: (stickerId: string) =
         </div>
 
         <div className="game-top-tools">
+          {tab === 'book' && Object.keys(filledParts).length > 0 && (
+            <button
+              type="button"
+              className="btn-outline touch-safe"
+              onClick={() => {
+                setFilledParts({});
+                setStatusLabel(`${currentTemplate.title} siap diwarnai ulang!`);
+                playVoice('trace-clear');
+              }}
+            >
+              Ulangi
+            </button>
+          )}
           <button type="button" className="icon-tool-btn" onClick={() => playVoice(currentVoice)} aria-label="Dengar suara">
             <IconSpeaker size={18} />
           </button>

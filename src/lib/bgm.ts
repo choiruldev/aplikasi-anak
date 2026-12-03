@@ -11,6 +11,7 @@ let bgmInterval: number | null = null;
 let isPlaying = false;
 let currentMood: BgmMood = 'lullaby';
 let step = 0;
+let volumeScale = 1;
 
 const PENTATONIC = [
   261.63, // C4
@@ -121,12 +122,13 @@ export function startBgm(mood: BgmMood = 'lullaby'): void {
   const ctx = getBgmContext();
   if (!ctx) return;
 
+  const targetGain = (mood === 'dance' ? 0.24 : 0.16) * volumeScale;
   if (!bgmGain) {
     bgmGain = ctx.createGain();
-    bgmGain.gain.value = 0.18;
+    bgmGain.gain.value = targetGain;
     bgmGain.connect(ctx.destination);
   } else {
-    bgmGain.gain.setTargetAtTime(mood === 'dance' ? 0.24 : 0.16, ctx.currentTime, 0.05);
+    bgmGain.gain.setTargetAtTime(targetGain, ctx.currentTime, 0.05);
   }
 
   isPlaying = true;
@@ -184,4 +186,12 @@ export function isLullabyPlaying(): boolean {
 
 export function getActiveBgmMood(): BgmMood {
   return currentMood;
+}
+
+export function setBgmVolume(scale: number): void {
+  volumeScale = Math.max(0.05, Math.min(1.2, scale));
+  if (bgmGain && bgmCtx) {
+    const base = currentMood === 'dance' ? 0.24 : 0.16;
+    bgmGain.gain.setTargetAtTime(base * volumeScale, bgmCtx.currentTime, 0.06);
+  }
 }

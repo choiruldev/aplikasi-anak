@@ -79,6 +79,12 @@ const CARDS: GrossMotorCard[] = [
 
 const COUNT_CLIPS: VoiceClipId[] = ['count-1', 'count-2', 'count-3', 'count-4', 'count-5', 'count-6'];
 
+const FREEZE_PATTERNS: [number, number][] = [
+  [3, 8],
+  [4, 9],
+  [3, 9]
+];
+
 export function GrossMotorPlay({ onComplete }: { onComplete: (stickerId: string) => void }): JSX.Element {
   const [cardIdx, setCardIdx] = useState(0);
   const card = CARDS[cardIdx];
@@ -93,8 +99,23 @@ export function GrossMotorPlay({ onComplete }: { onComplete: (stickerId: string)
   const [running, setRunning] = useState(false);
   const [autoBeat, setAutoBeat] = useState(false);
   const [frozenPhase, setFrozenPhase] = useState(false);
+  const frozenPhaseRef = useRef(false);
+  const freezePatternRef = useRef<[number, number]>(FREEZE_PATTERNS[0]);
   const [posePulse, setPosePulse] = useState(false);
   const [finished, setFinished] = useState(false);
+  const doneTimeoutRef = useRef<number | null>(null);
+  const pulseTimeoutRef = useRef<number | null>(null);
+
+  function clearPendingTimers(): void {
+    if (doneTimeoutRef.current !== null) {
+      window.clearTimeout(doneTimeoutRef.current);
+      doneTimeoutRef.current = null;
+    }
+    if (pulseTimeoutRef.current !== null) {
+      window.clearTimeout(pulseTimeoutRef.current);
+      pulseTimeoutRef.current = null;
+    }
+  }
 
   useEffect(() => {
     preloadVoices([
@@ -107,15 +128,19 @@ export function GrossMotorPlay({ onComplete }: { onComplete: (stickerId: string)
       'motor-done'
     ]);
     return () => {
+      clearPendingTimers();
       stopVoice();
       stopLullabyBgm();
     };
   }, []);
 
   useEffect(() => {
+    clearPendingTimers();
     stopVoice();
     stopLullabyBgm();
     countRef.current = 0;
+    frozenPhaseRef.current = false;
+    freezePatternRef.current = FREEZE_PATTERNS[Math.floor(Math.random() * FREEZE_PATTERNS.length)];
     setCount(0);
     setRunning(false);
     setAutoBeat(false);
@@ -123,18 +148,21 @@ export function GrossMotorPlay({ onComplete }: { onComplete: (stickerId: string)
     setFinished(false);
     playVoice(card.voiceId, 80);
     return () => {
+      clearPendingTimers();
       stopVoice();
       stopLullabyBgm();
     };
   }, [card]);
 
-  // Timer & Patung Musik (real dance BGM + sudden silence freeze!)
+  // Timer & Patung Musik (real dance BGM + varied surprise freeze windows ending on dance!)
   useEffect(() => {
     if (!running || finished || card.mode === 'count') return;
 
-    if (card.mode === 'freeze' && !frozenPhase) {
+    if (card.mode === 'freeze' && !frozenPhaseRef.current) {
       startBgm('dance');
     }
+
+    const [f1, f2] = freezePatternRef.current;
 
     const timer = window.setInterval(() => {
       const next = countRef.current + 1;
@@ -142,14 +170,16 @@ export function GrossMotorPlay({ onComplete }: { onComplete: (stickerId: string)
       setCount(next);
 
       if (card.mode === 'freeze') {
-        const shouldFreeze = next === 4 || next === 5 || next === 6 || next === 10;
+        const shouldFreeze = next === f1 || next === f1 + 1 || next === f2 || next === f2 + 1;
+        const wasFrozen = frozenPhaseRef.current;
+        frozenPhaseRef.current = shouldFreeze;
         setFrozenPhase(shouldFreeze);
         setPosePulse(!shouldFreeze && next % 2 === 1);
-        if (next === 4 || next === 10) {
+        if (shouldFreeze && !wasFrozen) {
           stopLullabyBgm();
           playNote(587.33, 0.25, 0.2);
           playVoice('motor-freeze-now');
-        } else if (next === 7) {
+        } else if (!shouldFreeze && wasFrozen && next < card.target) {
           startBgm('dance');
           playVoice('motor-dance-again');
         }
@@ -161,11 +191,13 @@ export function GrossMotorPlay({ onComplete }: { onComplete: (stickerId: string)
       if (next >= card.target) {
         stopLullabyBgm();
         setRunning(false);
+        frozenPhaseRef.current = false;
         setFrozenPhase(false);
         setFinished(true);
         triggerHaptic('success');
         fireConfetti();
-        window.setTimeout(() => {
+        doneTimeoutRef.current = window.setTimeout(() => {
+          doneTimeoutRef.current = null;
           playSuccessChime();
           onCompleteRef.current('sticker-motor');
           playVoice('motor-done', 400);
@@ -186,7 +218,7 @@ export function GrossMotorPlay({ onComplete }: { onComplete: (stickerId: string)
       countRef.current = next;
       setCount(next);
       setPosePulse(true);
-      window.setTimeout(() => setPosePulse(false), 260);
+      pulseTimeoutRef.current = window.setTimeout(() => setPosePulse(false), 260);
       playStepNote(next);
       const countClip = COUNT_CLIPS[next - 1];
       if (countClip) playVoice(countClip, 80);
@@ -196,7 +228,8 @@ export function GrossMotorPlay({ onComplete }: { onComplete: (stickerId: string)
         setFinished(true);
         triggerHaptic('success');
         fireConfetti();
-        window.setTimeout(() => {
+        doneTimeoutRef.current = window.setTimeout(() => {
+          doneTimeoutRef.current = null;
           playSuccessChime();
           onCompleteRef.current('sticker-motor');
           playVoice('motor-done', 440);
@@ -214,7 +247,7 @@ export function GrossMotorPlay({ onComplete }: { onComplete: (stickerId: string)
     countRef.current = next;
     setCount(next);
     setPosePulse(true);
-    window.setTimeout(() => setPosePulse(false), 240);
+    pulseTimeoutRef.current = window.setTimeout(() => setPosePulse(false), 240);
     playStepNote(next);
     const countClip = COUNT_CLIPS[next - 1];
     if (countClip) playVoice(countClip, 90);
@@ -224,7 +257,8 @@ export function GrossMotorPlay({ onComplete }: { onComplete: (stickerId: string)
       setFinished(true);
       triggerHaptic('success');
       fireConfetti();
-      window.setTimeout(() => {
+      doneTimeoutRef.current = window.setTimeout(() => {
+        doneTimeoutRef.current = null;
         playSuccessChime();
         onComplete('sticker-motor');
         playVoice('motor-done', 460);
@@ -237,8 +271,10 @@ export function GrossMotorPlay({ onComplete }: { onComplete: (stickerId: string)
       setRunning(true);
       playGentlePop();
       if (card.mode === 'freeze') {
-        startBgm('dance');
-        playVoice('motor-start-dance');
+        if (!frozenPhaseRef.current) {
+          startBgm('dance');
+          playVoice('motor-start-dance');
+        }
       } else {
         playVoice('motor-start-balance');
       }
@@ -251,9 +287,12 @@ export function GrossMotorPlay({ onComplete }: { onComplete: (stickerId: string)
   }
 
   function handleRestart(): void {
+    clearPendingTimers();
     stopVoice();
     stopLullabyBgm();
     countRef.current = 0;
+    frozenPhaseRef.current = false;
+    freezePatternRef.current = FREEZE_PATTERNS[Math.floor(Math.random() * FREEZE_PATTERNS.length)];
     setCount(0);
     setRunning(false);
     setAutoBeat(false);
@@ -265,9 +304,11 @@ export function GrossMotorPlay({ onComplete }: { onComplete: (stickerId: string)
 
   function handleSelectCard(idx: number): void {
     if (idx === cardIdx) return;
+    clearPendingTimers();
     stopVoice();
     stopLullabyBgm();
     countRef.current = 0;
+    frozenPhaseRef.current = false;
     setCount(0);
     setRunning(false);
     setAutoBeat(false);

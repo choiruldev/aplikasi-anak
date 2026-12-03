@@ -1,4 +1,5 @@
-import { useEffect, useState, type JSX } from 'react';
+import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
+import { motion } from 'motion/react';
 import { IconSpeaker, TapHintFinger, VisualStarMeter } from '../components/Art.tsx';
 import {
   playBubblePop,
@@ -39,6 +40,21 @@ const COUNT_CLIPS: VoiceClipId[] = [
   'count-1', 'count-2', 'count-3', 'count-4', 'count-5',
   'count-6', 'count-7', 'count-8', 'count-9', 'count-10'
 ];
+
+function shuffleNumbers(arr: number[]): number[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function buildQuizOptions(target: number, rangeLimit: 5 | 10): number[] {
+  const candidates = Array.from({ length: rangeLimit }, (_, i) => i + 1).filter((n) => n !== target);
+  const distractors = shuffleNumbers(candidates).slice(0, 2);
+  return shuffleNumbers([target, ...distractors]);
+}
 
 function MiniItemSvg({ type, active, size = 48 }: { type: NumberCard['type']; active: boolean; size?: number }): JSX.Element {
   return (
@@ -93,13 +109,18 @@ export function NumberGarden({ onComplete }: { onComplete: (stickerId: string) =
   const [mode, setMode] = useState<'count' | 'quiz'>('count');
   const [maxRange, setMaxRange] = useState<5 | 10>(5);
   const [selectedNum, setSelectedNum] = useState(1);
-  const [countedSet, setCountedSet] = useState<Set<number>>(() => new Set());
+  // Store tapped item indices IN ORDER so badge number matches spoken count ("Satu!" -> badge "1")
+  const [countedOrder, setCountedOrder] = useState<number[]>([]);
   const [completedSet, setCompletedSet] = useState<Set<number>>(() => new Set());
   const [rewarded, setRewarded] = useState(false);
 
   const [quizTarget, setQuizTarget] = useState(2);
+  const [quizOptions, setQuizOptions] = useState<number[]>(() => buildQuizOptions(2, 5));
   const [quizScore, setQuizScore] = useState(0);
   const [quizMsg, setQuizMsg] = useState('Pilih kotak yang jumlahnya pas!');
+
+  const quizLockedRef = useRef(false);
+  const quizTimerRef = useRef<number | null>(null);
 
   const visibleCards = NUMBER_CARDS.slice(0, maxRange);
   const card = NUMBER_CARDS[Math.min(selectedNum, maxRange) - 1];
@@ -107,48 +128,52 @@ export function NumberGarden({ onComplete }: { onComplete: (stickerId: string) =
   useEffect(() => {
     preloadVoices(['numbers-intro', 'numbers-done', ...COUNT_CLIPS, ...NUMBER_CARDS.map((c) => c.voiceId)]);
     playVoice('numbers-intro', 80);
-    return () => stopVoice();
+    return () => {
+      if (quizTimerRef.current !== null) window.clearTimeout(quizTimerRef.current);
+      stopVoice();
+    };
   }, []);
 
-  function startNewQuiz(rangeLimit: 5 | 10 = maxRange): void {
-    const target = 1 + Math.floor(Math.random() * rangeLimit);
-    setQuizTarget(target);
-    setQuizMsg(`Cari kotak berisi ${target} benda!`);
-    playVoice(NUMBER_CARDS[target - 1].voiceId, 80);
-  }
-
-  const quizOptions = (() => {
-    const set = new Set<number>([quizTarget]);
-    const pool = [quizTarget - 1, quizTarget + 1, quizTarget + 2, 1, 2, 3, 4, 5];
-    for (const n of pool) {
-      if (set.size >= 3) break;
-      if (n >= 1 && n <= maxRange) set.add(n);
-    }
-    return Array.from(set).sort((a, b) => a - b);
-  })();
+  const startNewQuiz = useCallback(
+    (rangeLimit: 5 | 10 = maxRange, avoidTarget?: number): void => {
+      if (quizTimerRef.current !== null) {
+        window.clearTimeout(quizTimerRef.current);
+        quizTimerRef.current = null;
+      }
+      quizLockedRef.current = false;
+      let target = 1 + Math.floor(Math.random() * rangeLimit);
+      if (avoidTarget !== undefined && rangeLimit > 1 && target === avoidTarget) {
+        target = (target % rangeLimit) + 1;
+      }
+      setQuizTarget(target);
+      setQuizOptions(buildQuizOptions(target, rangeLimit));
+      setQuizMsg(`Cari kotak berisi ${target} benda!`);
+      playVoice(NUMBER_CARDS[target - 1].voiceId, 80);
+    },
+    [maxRange]
+  );
 
   function handleSelectNumber(num: number): void {
     playGentlePop();
     triggerHaptic('tap');
     setSelectedNum(num);
-    setCountedSet(new Set());
+    setCountedOrder([]);
     playVoice(NUMBER_CARDS[num - 1].voiceId, 80);
   }
 
   function handleTapItem(idx: number): void {
-    if (countedSet.has(idx)) {
+    if (countedOrder.includes(idx)) {
       playBubblePop(320 + idx * 35);
       return;
     }
-    const nextSet = new Set(countedSet);
-    nextSet.add(idx);
-    setCountedSet(nextSet);
+    const nextOrder = [...countedOrder, idx];
+    setCountedOrder(nextOrder);
     triggerHaptic('tap');
-    playStepNote(nextSet.size);
-    const clip = COUNT_CLIPS[nextSet.size - 1];
+    playStepNote(nextOrder.length);
+    const clip = COUNT_CLIPS[nextOrder.length - 1];
     if (clip) playVoice(clip);
 
-    if (nextSet.size >= card.value) {
+    if (nextOrder.length >= card.value) {
       triggerHaptic('success');
       fireConfetti();
       setCompletedSet((prev) => {
@@ -168,7 +193,9 @@ export function NumberGarden({ onComplete }: { onComplete: (stickerId: string) =
   }
 
   function handleAnswerQuiz(picked: number): void {
+    if (quizLockedRef.current) return;
     if (picked === quizTarget) {
+      quizLockedRef.current = true;
       triggerHaptic('success');
       fireConfetti({ count: 28 });
       playSuccessChime();
@@ -179,7 +206,10 @@ export function NumberGarden({ onComplete }: { onComplete: (stickerId: string) =
         setRewarded(true);
         onComplete('sticker-numbers');
       }
-      window.setTimeout(() => startNewQuiz(), 1100);
+      quizTimerRef.current = window.setTimeout(() => {
+        quizTimerRef.current = null;
+        startNewQuiz(maxRange, quizTarget);
+      }, 1100);
     } else {
       playBubblePop(240);
       setQuizMsg(`Itu ${picked}. Yuk cari yang isinya ${quizTarget}!`);
@@ -203,7 +233,7 @@ export function NumberGarden({ onComplete }: { onComplete: (stickerId: string) =
             className={`pill-btn touch-safe ${mode === 'quiz' ? 'is-active' : ''}`}
             onClick={() => {
               setMode('quiz');
-              startNewQuiz();
+              startNewQuiz(maxRange);
             }}
           >
             Kuis ({quizScore})
@@ -217,7 +247,13 @@ export function NumberGarden({ onComplete }: { onComplete: (stickerId: string) =
             onClick={() => {
               const nextR = maxRange === 5 ? 10 : 5;
               setMaxRange(nextR);
-              if (selectedNum > nextR) setSelectedNum(1);
+              if (selectedNum > nextR) {
+                setSelectedNum(1);
+                setCountedOrder([]);
+              }
+              if (mode === 'quiz') {
+                startNewQuiz(nextR);
+              }
             }}
           >
             1–{maxRange}
@@ -258,31 +294,35 @@ export function NumberGarden({ onComplete }: { onComplete: (stickerId: string) =
           <div className="number-play-card" style={{ backgroundColor: card.bgTint }}>
             <div className="number-play-head">
               <strong style={{ color: card.color }}>{card.value} · {card.word}</strong>
-              <VisualStarMeter count={Math.min(countedSet.size, 5)} total={Math.min(card.value, 5)} />
+              <VisualStarMeter count={Math.min(countedOrder.length, 5)} total={Math.min(card.value, 5)} />
             </div>
 
             <div className="number-items-grid">
               {Array.from({ length: card.value }).map((_, idx) => {
-                const counted = countedSet.has(idx);
+                const countRank = countedOrder.indexOf(idx) + 1;
+                const counted = countRank > 0;
                 return (
-                  <button
+                  <motion.button
                     key={idx}
                     type="button"
                     className={`number-item-tap ${counted ? 'is-counted' : ''}`}
+                    whileTap={{ scale: 0.9 }}
+                    animate={counted ? { scale: [1, 1.12, 1] } : { scale: 1 }}
+                    transition={{ duration: 0.24 }}
                     onClick={() => handleTapItem(idx)}
                     aria-label={`${card.itemTitle} ke ${idx + 1}`}
                   >
-                    {countedSet.size === 0 && idx === 0 && (
+                    {countedOrder.length === 0 && idx === 0 && (
                       <span className="tile-tap-guide"><TapHintFinger size={30} /></span>
                     )}
                     <MiniItemSvg type={card.type} active={counted} size={50} />
-                    {counted && <span className="num-item-badge">{idx + 1}</span>}
-                  </button>
+                    {counted && <span className="num-item-badge">{countRank}</span>}
+                  </motion.button>
                 );
               })}
             </div>
 
-            {countedSet.size >= card.value && (
+            {countedOrder.length >= card.value && (
               <button
                 type="button"
                 className="btn-primary-calm"
@@ -298,10 +338,11 @@ export function NumberGarden({ onComplete }: { onComplete: (stickerId: string) =
           <h2 className="edu-prompt-title">{quizMsg}</h2>
           <div className="num-quiz-grid">
             {quizOptions.map((qty) => (
-              <button
+              <motion.button
                 key={qty}
                 type="button"
                 className="num-quiz-option"
+                whileTap={{ scale: 0.94 }}
                 onClick={() => handleAnswerQuiz(qty)}
               >
                 <div className="num-quiz-icons">
@@ -309,7 +350,7 @@ export function NumberGarden({ onComplete }: { onComplete: (stickerId: string) =
                     <MiniItemSvg key={i} type={NUMBER_CARDS[quizTarget - 1].type} active size={32} />
                   ))}
                 </div>
-              </button>
+              </motion.button>
             ))}
           </div>
         </div>

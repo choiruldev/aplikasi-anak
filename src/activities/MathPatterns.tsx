@@ -1,6 +1,7 @@
-import { useState, type JSX } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
+import { motion } from 'motion/react';
 import { VisualStarMeter } from '../components/Art.tsx';
-import { playBubblePop, playSuccessChime, speakPhrase } from '../lib/audio.ts';
+import { playBubblePop, playStepNote, playSuccessChime, speakPhrase } from '../lib/audio.ts';
 import { fireConfetti, triggerHaptic } from '../lib/confetti.ts';
 import {
   generateMathQuestion,
@@ -41,17 +42,46 @@ export function MathPatterns({
   const [score, setScore] = useState(0);
   const [feedback, setFeedback] = useState('Pilih jawaban yang tepat!');
   const [rewarded, setRewarded] = useState(false);
+  const [tappedFruits, setTappedFruits] = useState<Set<string>>(() => new Set());
+
+  const lockedRef = useRef(false);
+  const timerRef = useRef<number | null>(null);
 
   const item = generateMathQuestion(mode, seed);
 
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+
   function switchMode(nextMode: MathQuestionMode): void {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    lockedRef.current = false;
     setMode(nextMode);
     setSeed((s) => s + 7);
+    setTappedFruits(new Set());
     setFeedback('Pilih jawaban yang tepat!');
   }
 
+  function tapFruitHelper(key: string): void {
+    triggerHaptic('tap');
+    setTappedFruits((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      playStepNote(Math.max(1, next.size));
+      return next;
+    });
+  }
+
   function handlePick(opt: string): void {
+    if (lockedRef.current) return;
     if (opt === item.answer) {
+      lockedRef.current = true;
       triggerHaptic('success');
       playSuccessChime();
       setFeedback('Hebat, jawaban benar!');
@@ -63,8 +93,11 @@ export function MathPatterns({
         fireConfetti();
         onComplete('sticker-numbers');
       }
-      window.setTimeout(() => {
+      timerRef.current = window.setTimeout(() => {
+        timerRef.current = null;
+        lockedRef.current = false;
         setSeed((s) => s + 13);
+        setTappedFruits(new Set());
         setFeedback('Soal baru! Yuk hitung!');
       }, 850);
     } else {
@@ -113,19 +146,56 @@ export function MathPatterns({
       ) : (
         <div className="math-visual-card">
           <div className="math-dots-group">
-            {Array.from({ length: item.a }).map((_, i) => (
-              <span key={i} className="math-fruit-emoji" aria-hidden="true">
-                {ITEM_EMOJI[item.itemKind]}
-              </span>
-            ))}
+            {Array.from({ length: item.a }).map((_, i) => {
+              const k = `a-${i}`;
+              const active = tappedFruits.has(k);
+              return (
+                <motion.button
+                  key={k}
+                  type="button"
+                  onClick={() => tapFruitHelper(k)}
+                  whileTap={{ scale: 0.85 }}
+                  animate={active ? { scale: 1.18, y: -3 } : { scale: 1, y: 0 }}
+                  className="math-fruit-emoji"
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    padding: '2px',
+                    cursor: 'pointer',
+                    filter: active ? 'drop-shadow(0 3px 4px rgba(0,0,0,0.22))' : undefined
+                  }}
+                  aria-label={`Hitung benda ${i + 1}`}
+                >
+                  {ITEM_EMOJI[item.itemKind]}
+                </motion.button>
+              );
+            })}
           </div>
           <strong>{mode === 'add' ? '+' : '−'}</strong>
           <div className="math-dots-group">
-            {Array.from({ length: item.b }).map((_, i) => (
-              <span key={i} className={`math-fruit-emoji ${mode === 'sub' ? 'is-crossed' : ''}`} aria-hidden="true">
-                {ITEM_EMOJI[item.itemKind]}
-              </span>
-            ))}
+            {Array.from({ length: item.b }).map((_, i) => {
+              const k = `b-${i}`;
+              const active = tappedFruits.has(k);
+              return (
+                <motion.button
+                  key={k}
+                  type="button"
+                  onClick={() => tapFruitHelper(k)}
+                  whileTap={{ scale: 0.85 }}
+                  animate={active ? { scale: 1.18, y: -3 } : { scale: 1, y: 0 }}
+                  className={`math-fruit-emoji ${mode === 'sub' ? 'is-crossed' : ''}`}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    padding: '2px',
+                    cursor: 'pointer'
+                  }}
+                  aria-label={`Hitung benda kelompok dua ${i + 1}`}
+                >
+                  {ITEM_EMOJI[item.itemKind]}
+                </motion.button>
+              );
+            })}
           </div>
           <strong>= ?</strong>
         </div>
@@ -133,14 +203,15 @@ export function MathPatterns({
 
       <div className="syllable-choices-row">
         {item.options.map((opt) => (
-          <button
+          <motion.button
             key={opt}
             type="button"
             className="syllable-pick-btn"
+            whileTap={{ scale: 0.92 }}
             onClick={() => handlePick(opt)}
           >
             {mode === 'pattern' ? <TokenShapeSvg token={opt as PatternToken} size={38} /> : opt}
-          </button>
+          </motion.button>
         ))}
       </div>
     </section>

@@ -105,6 +105,17 @@ export function TummyTimeGuide({
     setRunning((r) => !r);
   };
 
+  const elapsedSeconds = presetMinutes * 60 - secondsLeft;
+
+  const handleSavePartial = () => {
+    if (elapsedSeconds < 10) return;
+    playSuccessChime();
+    onAddSecondsRef.current?.(elapsedSeconds);
+    setRunning(false);
+    setFinished(false);
+    setSecondsLeft(presetMinutes * 60);
+  };
+
   const activePrompt = PROMPTS[promptIndex];
   const progressPct = Math.round(
     ((presetMinutes * 60 - secondsLeft) / Math.max(1, presetMinutes * 60)) * 100
@@ -202,6 +213,11 @@ export function TummyTimeGuide({
           <button type="button" className="btn-primary-calm touch-safe" onClick={toggleRun}>
             {running ? 'Jeda' : finished ? 'Ulangi' : 'Mulai'}
           </button>
+          {!running && !finished && elapsedSeconds >= 10 && (
+            <button type="button" className="btn-outline touch-safe" onClick={handleSavePartial}>
+              Simpan ({formatMMSS(elapsedSeconds)})
+            </button>
+          )}
           <button type="button" className="btn-outline touch-safe" onClick={handleReset}>
             Reset
           </button>

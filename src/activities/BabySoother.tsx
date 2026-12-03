@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
-import { startLullabyBgm, stopLullabyBgm } from '../lib/bgm.ts';
+import { setBgmVolume, startLullabyBgm, stopLullabyBgm } from '../lib/bgm.ts';
 import { MoonIcon } from '../components/ModuleIcons.tsx';
 
 type SootherSound = 'off' | 'white-noise' | 'rain' | 'heartbeat' | 'night-calm' | 'lullaby';
@@ -37,13 +37,16 @@ export function BabySoother({ onComplete }: Props): JSX.Element {
   const [volumePct, setVolumePct] = useState<number>(70);
   const [timerMinutes, setTimerMinutes] = useState<number>(10);
   const [secondsLeft, setSecondsLeft] = useState<number>(600);
-  const [rattlePulse, setRattlePulse] = useState(false);
+  const [rattlePulse, setRattlePulse] = useState<'left' | 'center' | 'right' | null>(null);
   const [dimmerOn, setDimmerOn] = useState(false);
   const [breathSeconds, setBreathSeconds] = useState(0);
 
   const ctxRef = useRef<AudioContext | null>(null);
   const sourceRef = useRef<AudioBufferSourceNode | null>(null);
   const gainRef = useRef<GainNode | null>(null);
+  const noiseBaseGainRef = useRef<number>(0.18);
+  const volumeScaleRef = useRef<number>(0.7);
+  const rewardedRef = useRef<boolean>(false);
   const beatIntervalRef = useRef<number | null>(null);
   const fadeTimeoutRef = useRef<number | null>(null);
   const rattleTimeoutRef = useRef<number | null>(null);
@@ -119,6 +122,7 @@ export function BabySoother({ onComplete }: Props): JSX.Element {
 
     const triggerPulse = () => {
       const now = ctx.currentTime;
+      const vol = volumeScaleRef.current;
       [0, 0.24].forEach((offset, idx) => {
         const osc = ctx.createOscillator();
         const g = ctx.createGain();
@@ -126,7 +130,7 @@ export function BabySoother({ onComplete }: Props): JSX.Element {
         osc.frequency.setValueAtTime(idx === 0 ? 64 : 52, now + offset);
         osc.frequency.exponentialRampToValueAtTime(34, now + offset + 0.16);
         g.gain.setValueAtTime(0.001, now + offset);
-        g.gain.linearRampToValueAtTime(idx === 0 ? 0.22 : 0.14, now + offset + 0.03);
+        g.gain.linearRampToValueAtTime((idx === 0 ? 0.24 : 0.15) * vol, now + offset + 0.03);
         g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.22);
         osc.connect(g);
         g.connect(ctx.destination);
@@ -182,8 +186,10 @@ export function BabySoother({ onComplete }: Props): JSX.Element {
 
       const gain = ctx.createGain();
       const now = ctx.currentTime;
+      const baseGain = mode === 'rain' ? 0.2 : 0.16;
+      noiseBaseGainRef.current = baseGain;
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(mode === 'rain' ? 0.18 : 0.14, now + 0.35);
+      gain.gain.linearRampToValueAtTime(baseGain * volumeScaleRef.current, now + 0.35);
 
       source.connect(filter);
       filter.connect(gain);
@@ -208,13 +214,17 @@ export function BabySoother({ onComplete }: Props): JSX.Element {
 
     if (soundId === 'lullaby') {
       stopNoiseNodes();
+      setBgmVolume(volumeScaleRef.current);
       startLullabyBgm();
     } else if (soundId === 'heartbeat') {
       startHeartbeatEngine();
     } else {
       startNoiseEngine(soundId);
     }
-    onComplete?.();
+    if (!rewardedRef.current) {
+      rewardedRef.current = true;
+      onComplete?.();
+    }
   };
 
   const handleSelectTimer = (mins: number) => {
@@ -227,15 +237,15 @@ export function BabySoother({ onComplete }: Props): JSX.Element {
     setActiveSound('off');
   };
 
-  const playRattle = (pan: number = 0) => {
+  const playRattle = (pan: number = 0, side: 'left' | 'center' | 'right' = 'center') => {
     const ctx = ensureContext();
-    setRattlePulse(true);
+    setRattlePulse(side);
     if (rattleTimeoutRef.current !== null) {
       window.clearTimeout(rattleTimeoutRef.current);
     }
     rattleTimeoutRef.current = window.setTimeout(() => {
       rattleTimeoutRef.current = null;
-      setRattlePulse(false);
+      setRattlePulse(null);
     }, 180);
     if (!ctx) return;
 
@@ -272,7 +282,10 @@ export function BabySoother({ onComplete }: Props): JSX.Element {
       }
       noise.start(now + offset);
     });
-    onComplete?.();
+    if (!rewardedRef.current) {
+      rewardedRef.current = true;
+      onComplete?.();
+    }
   };
 
   useEffect(() => {
@@ -320,10 +333,15 @@ export function BabySoother({ onComplete }: Props): JSX.Element {
         : 'Hembus pelan...';
 
   useEffect(() => {
+    const scale = volumePct / 100;
+    volumeScaleRef.current = scale;
     if (gainRef.current && ctxRef.current) {
-      gainRef.current.gain.setTargetAtTime(0.18 * (volumePct / 100), ctxRef.current.currentTime, 0.08);
+      gainRef.current.gain.setTargetAtTime(noiseBaseGainRef.current * scale, ctxRef.current.currentTime, 0.08);
     }
-  }, [volumePct]);
+    if (activeSound === 'lullaby') {
+      setBgmVolume(scale);
+    }
+  }, [volumePct, activeSound]);
 
   return (
     <div className={`baby-tool-wrap ${dimmerOn ? 'is-dimmed-stage' : ''}`}>
@@ -428,13 +446,13 @@ export function BabySoother({ onComplete }: Props): JSX.Element {
               <span>Latih respons menoleh</span>
             </div>
             <div className="soother-pan-row">
-              <button type="button" className={`pill-btn touch-safe ${rattlePulse ? 'is-active' : ''}`} onClick={() => playRattle(-0.9)}>
+              <button type="button" className={`pill-btn touch-safe ${rattlePulse === 'left' ? 'is-active' : ''}`} onClick={() => playRattle(-0.9, 'left')}>
                 ← Kiri
               </button>
-              <button type="button" className={`pill-btn touch-safe ${rattlePulse ? 'is-active' : ''}`} onClick={() => playRattle(0)}>
+              <button type="button" className={`pill-btn touch-safe ${rattlePulse === 'center' ? 'is-active' : ''}`} onClick={() => playRattle(0, 'center')}>
                 Tengah
               </button>
-              <button type="button" className={`pill-btn touch-safe ${rattlePulse ? 'is-active' : ''}`} onClick={() => playRattle(0.9)}>
+              <button type="button" className={`pill-btn touch-safe ${rattlePulse === 'right' ? 'is-active' : ''}`} onClick={() => playRattle(0.9, 'right')}>
                 Kanan →
               </button>
             </div>

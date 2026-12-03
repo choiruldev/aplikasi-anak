@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type JSX, type PointerEvent as ReactPointerEvent } from 'react';
 import { IconSpeaker } from '../components/Art';
 import {
+  playBubblePop,
   playSuccessChime,
   playVoice,
   playWoodClick,
@@ -176,9 +177,21 @@ function buildSlots(grid: GridMode): PuzzleSlot[] {
   return slots;
 }
 
+function shuffleNonIdentity(count: number): number[] {
+  const arr = Array.from({ length: count }, (_, i) => i);
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  if (arr.every((v, idx) => v === idx)) {
+    [arr[0], arr[count - 1]] = [arr[count - 1], arr[0]];
+  }
+  return arr;
+}
+
 function buildInitialPieces(grid: GridMode): PieceState[] {
   const isSix = grid === '3x2';
-  const scramble = isSix ? [4, 1, 5, 0, 3, 2] : [2, 0, 3, 1];
+  const scramble = shuffleNonIdentity(isSix ? 6 : 4);
   const trayPoints: Point[] = isSix
     ? [
         { x: 34, y: 318 },
@@ -210,6 +223,8 @@ export function JigsawPuzzle({ onComplete }: { onComplete: (stickerId: string) =
   const [selectedPieceId, setSelectedPieceId] = useState<number | null>(null);
   const [draggingId, setDraggingId] = useState<number | null>(null);
   const draggingIdRef = useRef<number | null>(null);
+  const dragStartRef = useRef<Point | null>(null);
+  const hasDraggedRef = useRef<boolean>(false);
   const [prompt, setPrompt] = useState('Seret atau ketuk keping ke kotak yang pas!');
   const svgRef = useRef<SVGSVGElement | null>(null);
 
@@ -270,20 +285,24 @@ export function JigsawPuzzle({ onComplete }: { onComplete: (stickerId: string) =
     } catch {
       // Safe fallback
     }
+    playWoodClick();
+    const pt = toSvgCoords(e.clientX, e.clientY);
+    dragStartRef.current = pt;
+    hasDraggedRef.current = false;
     draggingIdRef.current = piece.pieceId;
     setDraggingId(piece.pieceId);
     setSelectedPieceId(piece.pieceId);
-    const slot = slots[piece.pieceId];
-    const pt = toSvgCoords(e.clientX, e.clientY);
-    setPieces((prev) =>
-      prev.map((p) => (p.pieceId === piece.pieceId ? { ...p, pos: { x: pt.x - slot.w / 2, y: pt.y - slot.h / 2 } } : p))
-    );
+    setPrompt('Keping dipilih! Seret atau ketuk kotak yang cocok di papan atas.');
   }
 
   function onPointerMovePiece(e: ReactPointerEvent<SVGGElement>, piece: PieceState): void {
     if (draggingIdRef.current !== piece.pieceId) return;
-    const slot = slots[piece.pieceId];
     const pt = toSvgCoords(e.clientX, e.clientY);
+    if (!hasDraggedRef.current && dragStartRef.current && distance(dragStartRef.current, pt) > 8) {
+      hasDraggedRef.current = true;
+    }
+    if (!hasDraggedRef.current) return;
+    const slot = slots[piece.pieceId];
     setPieces((prev) =>
       prev.map((p) => (p.pieceId === piece.pieceId ? { ...p, pos: { x: pt.x - slot.w / 2, y: pt.y - slot.h / 2 } } : p))
     );
@@ -298,8 +317,14 @@ export function JigsawPuzzle({ onComplete }: { onComplete: (stickerId: string) =
     } catch {
       // Ignore release capture errors
     }
+    const didDrag = hasDraggedRef.current;
     draggingIdRef.current = null;
+    dragStartRef.current = null;
+    hasDraggedRef.current = false;
     setDraggingId(null);
+
+    // Pure tap: keep piece selected in tray so child can tap upper slot
+    if (!didDrag) return;
 
     const dropPt = toSvgCoords(e.clientX, e.clientY);
     const matchingSlot = slots[piece.pieceId];
@@ -309,10 +334,15 @@ export function JigsawPuzzle({ onComplete }: { onComplete: (stickerId: string) =
     };
     const dist = distance(dropPt, slotCenter);
 
-    if (dist <= 76) {
+    if (dist <= 78) {
       setSelectedPieceId(null);
       snapPiece(piece.pieceId, matchingSlot.id);
     } else {
+      if (dropPt.y < 300) {
+        triggerHaptic('tap');
+        playBubblePop(220);
+        setPrompt('Belum pas di kotak ini, coba kotak sebelahnya ya!');
+      }
       setPieces((prev) =>
         prev.map((p) => (p.pieceId === piece.pieceId ? { ...p, pos: { ...p.home } } : p))
       );
@@ -490,8 +520,13 @@ export function JigsawPuzzle({ onComplete }: { onComplete: (stickerId: string) =
             pointerEvents="none"
           />
 
-          {/* Pieces */}
-          {pieces.map((piece) => {
+          {/* Pieces (placed bottom, unplaced middle, active dragged piece always on top) */}
+          {[...pieces]
+            .sort((a, b) => {
+              const rank = (p: PieceState) => (p.pieceId === draggingId ? 2 : p.placedSlotId !== null ? 0 : 1);
+              return rank(a) - rank(b);
+            })
+            .map((piece) => {
             const isSelected = selectedPieceId === piece.pieceId && piece.placedSlotId === null;
             const isDragging = draggingId === piece.pieceId;
             const isPlaced = piece.placedSlotId !== null;
@@ -509,12 +544,6 @@ export function JigsawPuzzle({ onComplete }: { onComplete: (stickerId: string) =
                 onPointerMove={(e) => onPointerMovePiece(e, piece)}
                 onPointerUp={(e) => onPointerUpPiece(e, piece)}
                 onPointerCancel={(e) => onPointerUpPiece(e, piece)}
-                onClick={() => {
-                  if (isPlaced) return;
-                  playWoodClick();
-                  setSelectedPieceId(piece.pieceId);
-                  setPrompt(`Keping dipilih! Ketuk kotak yang cocok di papan atas.`);
-                }}
                 onKeyDown={(e) => {
                   if ((e.key === 'Enter' || e.key === ' ') && !isPlaced) {
                     e.preventDefault();

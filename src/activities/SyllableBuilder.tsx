@@ -1,4 +1,5 @@
-import { useState, type JSX } from 'react';
+import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
+import { motion } from 'motion/react';
 import { IconSpeaker, VisualStarMeter } from '../components/Art.tsx';
 import { playBubblePop, playSuccessChime, speakPhrase } from '../lib/audio.ts';
 import { fireConfetti, triggerHaptic } from '../lib/confetti.ts';
@@ -27,7 +28,7 @@ const SYLLABLE_WORDS: SyllableWord[] = [
   { first: 'ja', second: 'ri', full: 'jari', meaning: 'Jari', emoji: '🖐️', tint: '#FFEFF2' }
 ];
 
-const EXTRA_PARTS = ['ka', 'ti', 'ro', 'mi', 'lu', 'na', 'po'];
+const EXTRA_PARTS = ['ka', 'ti', 'ro', 'mi', 'lu', 'na', 'po', 'de', 'ga'];
 
 export function SyllableBuilder({
   onComplete
@@ -39,18 +40,37 @@ export function SyllableBuilder({
   const [score, setScore] = useState(0);
   const [rewarded, setRewarded] = useState(false);
 
+  const lockedRef = useRef(false);
+  const timerRef = useRef<number | null>(null);
+
   const word = SYLLABLE_WORDS[idx % SYLLABLE_WORDS.length];
-  const choices = Array.from(
-    new Set([
-      word.second,
-      EXTRA_PARTS[idx % EXTRA_PARTS.length],
-      EXTRA_PARTS[(idx + 2) % EXTRA_PARTS.length]
-    ])
-  ).sort();
+
+  // Always guarantee 3 DISTINCT choices (fixes duplicate-set bug on 'ro-ti', etc.) & shuffled order
+  const choices = useMemo(() => {
+    const distractors = EXTRA_PARTS.filter((p) => p !== word.second && p !== word.first);
+    const d1 = distractors[idx % distractors.length];
+    const d2 = distractors[(idx + 3) % distractors.length];
+    const list = [word.second, d1, d2];
+    // Deterministic-free shuffle per word index
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  }, [idx, word.first, word.second]);
+
+  useEffect(() => {
+    speakPhrase(word.meaning);
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, [word.meaning]);
 
   const pickSyllable = (part: string) => {
+    if (lockedRef.current) return;
     setSelectedSecond(part);
     if (part === word.second) {
+      lockedRef.current = true;
       triggerHaptic('success');
       playSuccessChime();
       speakPhrase(`${word.first}. ${word.second}. ${word.meaning}!`);
@@ -61,7 +81,9 @@ export function SyllableBuilder({
         fireConfetti();
         onComplete('sticker-alphabet');
       }
-      window.setTimeout(() => {
+      timerRef.current = window.setTimeout(() => {
+        timerRef.current = null;
+        lockedRef.current = false;
         setSelectedSecond(null);
         setIdx((p) => (p + 1) % SYLLABLE_WORDS.length);
       }, 1050);
@@ -86,10 +108,18 @@ export function SyllableBuilder({
       </div>
 
       {/* Illustrated picture clue above syllable slots */}
-      <div className="syllable-clue-card" style={{ backgroundColor: word.tint }}>
+      <motion.div
+        key={word.full}
+        initial={{ scale: 0.94, opacity: 0.7 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 320, damping: 22 }}
+        className="syllable-clue-card"
+        style={{ backgroundColor: word.tint }}
+        onClick={() => speakPhrase(word.meaning)}
+      >
         <span className="syllable-clue-emoji" aria-hidden="true">{word.emoji}</span>
         <strong>{word.meaning}</strong>
-      </div>
+      </motion.div>
 
       <div className="syllable-slots-row">
         <div className="syllable-box is-filled">{word.first}</div>
@@ -105,14 +135,15 @@ export function SyllableBuilder({
 
       <div className="syllable-choices-row">
         {choices.map((part) => (
-          <button
+          <motion.button
             key={part}
             type="button"
             className="syllable-pick-btn"
+            whileTap={{ scale: 0.92 }}
             onClick={() => pickSyllable(part)}
           >
             {part}
-          </button>
+          </motion.button>
         ))}
       </div>
     </section>

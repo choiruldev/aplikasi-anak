@@ -1,9 +1,10 @@
-import { useState, type JSX } from 'react';
-import { VisualStarMeter } from '../components/Art.tsx';
+import { useEffect, useRef, useState, type JSX } from 'react';
+import { motion } from 'motion/react';
+import { IconSpeaker, VisualStarMeter } from '../components/Art.tsx';
 import { playBubblePop, playGentlePop, playSuccessChime, speakPhrase } from '../lib/audio.ts';
 import { fireConfetti, triggerHaptic } from '../lib/confetti.ts';
 
-type ObjKind = 'elephant' | 'mouse' | 'watermelon' | 'cherry' | 'bus' | 'bike' | 'tree' | 'flower';
+type ObjKind = 'elephant' | 'mouse' | 'watermelon' | 'cherry' | 'bus' | 'bike' | 'tree' | 'flower' | 'house' | 'cup';
 
 interface PairRound {
   id: string;
@@ -18,8 +19,12 @@ const PAIR_ROUNDS: PairRound[] = [
   { id: 'p1', bigKind: 'elephant', bigName: 'Gajah', smallKind: 'mouse', smallName: 'Tikus', ask: 'besar' },
   { id: 'p2', bigKind: 'watermelon', bigName: 'Semangka', smallKind: 'cherry', smallName: 'Ceri', ask: 'kecil' },
   { id: 'p3', bigKind: 'bus', bigName: 'Bus', smallKind: 'bike', smallName: 'Sepeda', ask: 'besar' },
-  { id: 'p4', bigKind: 'tree', bigName: 'Pohon', smallKind: 'flower', smallName: 'Bunga', ask: 'kecil' }
+  { id: 'p4', bigKind: 'tree', bigName: 'Pohon', smallKind: 'flower', smallName: 'Bunga', ask: 'kecil' },
+  { id: 'p5', bigKind: 'house', bigName: 'Rumah', smallKind: 'cup', smallName: 'Cangkir', ask: 'besar' },
+  { id: 'p6', bigKind: 'elephant', bigName: 'Gajah', smallKind: 'cherry', smallName: 'Ceri', ask: 'kecil' }
 ];
+
+const ORDER_KINDS: ObjKind[] = ['watermelon', 'elephant', 'tree', 'bus', 'flower', 'house'];
 
 function ObjectArt({ kind, scale = 1 }: { kind: ObjKind; scale?: number }): JSX.Element {
   const px = Math.round(76 * scale);
@@ -92,6 +97,19 @@ function ObjectArt({ kind, scale = 1 }: { kind: ObjKind; scale?: number }): JSX.
           <circle cx="40" cy="30" r="8" fill="#FFD166" />
         </>
       )}
+      {kind === 'house' && (
+        <>
+          <polygon points="12,38 40,14 68,38" fill="#E06B34" stroke="#182421" strokeWidth="2.5" strokeLinejoin="round" />
+          <rect x="18" y="38" width="44" height="30" rx="4" fill="#FFF3D6" stroke="#182421" strokeWidth="2.5" />
+          <rect x="34" y="48" width="12" height="20" rx="3" fill="#8A5A3B" />
+        </>
+      )}
+      {kind === 'cup' && (
+        <>
+          <path d="M22 26H52V48C52 56 46 62 37 62C28 62 22 56 22 48Z" fill="#5DBBF2" stroke="#182421" strokeWidth="2.5" />
+          <path d="M52 32C60 32 62 46 52 46" stroke="#182421" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+        </>
+      )}
     </svg>
   );
 }
@@ -102,6 +120,16 @@ const ORDER_SIZES = [
   { id: 'l', label: 'Besar', scale: 1.2, order: 2 }
 ];
 
+function shuffleOrderItems(): typeof ORDER_SIZES {
+  const perms = [
+    [ORDER_SIZES[1], ORDER_SIZES[2], ORDER_SIZES[0]],
+    [ORDER_SIZES[2], ORDER_SIZES[0], ORDER_SIZES[1]],
+    [ORDER_SIZES[2], ORDER_SIZES[1], ORDER_SIZES[0]],
+    [ORDER_SIZES[1], ORDER_SIZES[0], ORDER_SIZES[2]]
+  ];
+  return perms[Math.floor(Math.random() * perms.length)];
+}
+
 export function SizeSorter({
   onComplete
 }: {
@@ -109,16 +137,35 @@ export function SizeSorter({
 }): JSX.Element {
   const [level, setLevel] = useState<'compare' | 'order'>('compare');
   const [roundIdx, setRoundIdx] = useState(0);
+  const [orderRound, setOrderRound] = useState(0);
+  const [scrambledOrder, setScrambledOrder] = useState(() => shuffleOrderItems());
   const [score, setScore] = useState(0);
   const [pickedOrder, setPickedOrder] = useState<string[]>([]);
   const [feedback, setFeedback] = useState('Pilih yang ukurannya cocok!');
   const [rewarded, setRewarded] = useState(false);
 
+  const lockedRef = useRef(false);
+  const timerRef = useRef<number | null>(null);
+
   const current = PAIR_ROUNDS[roundIdx % PAIR_ROUNDS.length];
   const bigOnLeft = roundIdx % 2 === 0;
+  const orderKind = ORDER_KINDS[orderRound % ORDER_KINDS.length];
+
+  useEffect(() => {
+    if (level === 'compare') {
+      speakPhrase(`Mana yang lebih ${current.ask}?`);
+    } else {
+      speakPhrase('Urutkan dari kecil, sedang, lalu besar!');
+    }
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, [level, roundIdx, current.ask]);
 
   function choosePair(picked: 'besar' | 'kecil'): void {
+    if (lockedRef.current) return;
     if (picked === current.ask) {
+      lockedRef.current = true;
       triggerHaptic('success');
       playSuccessChime();
       const next = score + 1;
@@ -130,14 +177,20 @@ export function SizeSorter({
         fireConfetti();
         onComplete('sticker-shapes');
       }
-      window.setTimeout(() => setRoundIdx((r) => (r + 1) % PAIR_ROUNDS.length), 850);
+      timerRef.current = window.setTimeout(() => {
+        timerRef.current = null;
+        lockedRef.current = false;
+        setRoundIdx((r) => (r + 1) % PAIR_ROUNDS.length);
+      }, 900);
     } else {
       playBubblePop(240);
       setFeedback(`Yuk cari yang ${current.ask}!`);
+      speakPhrase(`Yuk cari yang ${current.ask}!`);
     }
   }
 
   function pickOrderItem(id: string): void {
+    if (lockedRef.current) return;
     const expected = ORDER_SIZES[pickedOrder.length]?.id;
     if (id === expected) {
       triggerHaptic('tap');
@@ -145,6 +198,7 @@ export function SizeSorter({
       const next = [...pickedOrder, id];
       setPickedOrder(next);
       if (next.length === 3) {
+        lockedRef.current = true;
         triggerHaptic('success');
         playSuccessChime();
         fireConfetti();
@@ -155,41 +209,68 @@ export function SizeSorter({
           setRewarded(true);
           onComplete('sticker-shapes');
         }
-        window.setTimeout(() => setPickedOrder([]), 1200);
+        timerRef.current = window.setTimeout(() => {
+          timerRef.current = null;
+          lockedRef.current = false;
+          setPickedOrder([]);
+          setOrderRound((r) => r + 1);
+          setScrambledOrder(shuffleOrderItems());
+          setFeedback('Hebat! Coba urutkan gambar baru!');
+        }, 1200);
       }
     } else {
       playBubblePop(230);
-      setFeedback('Mulai dari yang paling KECIL ya!');
+      const nextLabel = ORDER_SIZES[pickedOrder.length]?.label.toUpperCase() ?? 'KECIL';
+      setFeedback(`Pilih yang ${nextLabel} dulu ya!`);
     }
   }
-
-  const scrambledOrder = [ORDER_SIZES[1], ORDER_SIZES[2], ORDER_SIZES[0]];
 
   return (
     <section className="game-clean-stage" aria-label="Besar dan Kecil">
       <div className="game-top-bar">
         <VisualStarMeter count={Math.min(score, 4)} total={4} />
-        <div className="chip-row" role="tablist">
+        <div className="game-top-tools">
+          <div className="chip-row" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={level === 'compare'}
+              className={`pill-btn touch-safe ${level === 'compare' ? 'is-active' : ''}`}
+              onClick={() => {
+                lockedRef.current = false;
+                setLevel('compare');
+              }}
+            >
+              Bandingkan
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={level === 'order'}
+              className={`pill-btn touch-safe ${level === 'order' ? 'is-active' : ''}`}
+              onClick={() => {
+                lockedRef.current = false;
+                setLevel('order');
+                setPickedOrder([]);
+                setScrambledOrder(shuffleOrderItems());
+              }}
+            >
+              Urutkan 3
+            </button>
+          </div>
           <button
             type="button"
-            role="tab"
-            aria-selected={level === 'compare'}
-            className={`pill-btn touch-safe ${level === 'compare' ? 'is-active' : ''}`}
-            onClick={() => setLevel('compare')}
+            className="icon-tool-btn"
+            onClick={() =>
+              speakPhrase(
+                level === 'compare'
+                  ? `Mana yang lebih ${current.ask}?`
+                  : 'Urutkan dari kecil, sedang, lalu besar!'
+              )
+            }
+            aria-label="Dengar soal"
           >
-            Bandingkan
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={level === 'order'}
-            className={`pill-btn touch-safe ${level === 'order' ? 'is-active' : ''}`}
-            onClick={() => {
-              setLevel('order');
-              setPickedOrder([]);
-            }}
-          >
-            Urutkan 3
+            <IconSpeaker size={18} />
           </button>
         </div>
       </div>
@@ -201,22 +282,24 @@ export function SizeSorter({
           </h2>
           <p className="game-mini-status">{feedback}</p>
           <div className="size-choice-row">
-            <button
+            <motion.button
               type="button"
               className="size-choice-card"
+              whileTap={{ scale: 0.94 }}
               onClick={() => choosePair(bigOnLeft ? 'besar' : 'kecil')}
             >
               <ObjectArt kind={bigOnLeft ? current.bigKind : current.smallKind} scale={bigOnLeft ? 1.25 : 0.72} />
               <strong>{bigOnLeft ? current.bigName : current.smallName}</strong>
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               type="button"
               className="size-choice-card"
+              whileTap={{ scale: 0.94 }}
               onClick={() => choosePair(bigOnLeft ? 'kecil' : 'besar')}
             >
               <ObjectArt kind={bigOnLeft ? current.smallKind : current.bigKind} scale={bigOnLeft ? 0.72 : 1.25} />
               <strong>{bigOnLeft ? current.smallName : current.bigName}</strong>
-            </button>
+            </motion.button>
           </div>
         </>
       ) : (
@@ -227,16 +310,17 @@ export function SizeSorter({
             {scrambledOrder.map((item) => {
               const done = pickedOrder.includes(item.id);
               return (
-                <button
-                  key={item.id}
+                <motion.button
+                  key={`${orderRound}-${item.id}`}
                   type="button"
                   disabled={done}
                   className={`size-choice-card ${done ? 'is-done' : ''}`}
+                  whileTap={!done ? { scale: 0.92 } : undefined}
                   onClick={() => pickOrderItem(item.id)}
                 >
-                  <ObjectArt kind="watermelon" scale={item.scale} />
+                  <ObjectArt kind={orderKind} scale={item.scale} />
                   <strong>{done ? `✓ ${item.label}` : item.label}</strong>
-                </button>
+                </motion.button>
               );
             })}
           </div>

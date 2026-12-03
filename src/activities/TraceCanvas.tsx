@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -12,6 +13,7 @@ import {
   playSuccessChime,
   playVoice,
   preloadVoices,
+  speakPhrase,
   stopVoice,
   type VoiceClipId
 } from '../lib/audio.ts';
@@ -22,7 +24,8 @@ interface TraceGlyph {
   id: string;
   symbol: string;
   title: string;
-  voiceId: VoiceClipId;
+  voiceId?: VoiceClipId;
+  phrase?: string;
   strokes: Point[][];
 }
 
@@ -32,7 +35,7 @@ const GLYPHS: TraceGlyph[] = [
     id: 'wave',
     symbol: '~',
     title: 'Ombak',
-    voiceId: 'trace-zigzag',
+    phrase: 'Ikuti garis ombak pelan-pelan!',
     strokes: [[{ x: 56, y: 170 }, { x: 108, y: 108 }, { x: 160, y: 170 }, { x: 212, y: 230 }, { x: 264, y: 170 }]]
   },
   { id: 'zigzag', symbol: 'Z', title: 'Zig-Zag', voiceId: 'trace-zigzag', strokes: [[{ x: 84, y: 68 }, { x: 236, y: 68 }, { x: 84, y: 252 }, { x: 236, y: 252 }]] },
@@ -81,111 +84,172 @@ const GLYPHS: TraceGlyph[] = [
   }
 ];
 
-const CRAYON_COLORS = ['#1F7A5C', '#E07A18', '#2D6CDF', '#D8435E', '#8045D9'];
+const CRAYON_COLORS: { hex: string; name: string }[] = [
+  { hex: '#1F7A5C', name: 'Hijau' },
+  { hex: '#E07A18', name: 'Jingga' },
+  { hex: '#2D6CDF', name: 'Biru' },
+  { hex: '#D8435E', name: 'Merah' },
+  { hex: '#8045D9', name: 'Ungu' }
+];
 
 export function TraceCanvas({ onComplete }: { onComplete: (stickerId: string) => void }): JSX.Element {
   const [glyphIdx, setGlyphIdx] = useState(0);
-  const [crayonColor, setCrayonColor] = useState(CRAYON_COLORS[0]);
+  const [crayonColor, setCrayonColor] = useState(CRAYON_COLORS[0].hex);
   const glyph = GLYPHS[glyphIdx];
-  const checkpoints = useMemo(() => sampleStrokes(glyph.strokes, 28), [glyph]);
+
+  // Track checkpoints AND stroke ranges so multi-stroke letters (A, I) guide each stroke clearly
+  const { checkpoints, strokeRanges } = useMemo(() => {
+    const ranges: { start: number; end: number }[] = [];
+    const allPts: Point[] = [];
+    for (const s of glyph.strokes) {
+      const start = allPts.length;
+      const pts = sampleStrokes([s], 28);
+      allPts.push(...pts);
+      ranges.push({ start, end: allPts.length });
+    }
+    return { checkpoints: allPts, strokeRanges: ranges };
+  }, [glyph]);
 
   const [progressIdx, setProgressIdx] = useState(0);
-  const [trails, setTrails] = useState<Point[][]>([]);
-  const [isDrawing, setIsDrawing] = useState(false);
-  const [guideStep, setGuideStep] = useState(0);
+  const [guideOffset, setGuideOffset] = useState(0);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const trailsRef = useRef<Point[][]>([]);
+  const isDrawingRef = useRef(false);
+  const progressRef = useRef(0);
   const completedRef = useRef(false);
+  const crayonColorRef = useRef(crayonColor);
+  crayonColorRef.current = crayonColor;
+
+  const activeStrokeIdx = useMemo(() => {
+    for (let i = 0; i < strokeRanges.length; i++) {
+      if (progressIdx < strokeRanges[i].end) return i;
+    }
+    return Math.max(0, strokeRanges.length - 1);
+  }, [progressIdx, strokeRanges]);
+
+  const speakGlyphPrompt = useCallback((g: TraceGlyph, delayMs = 0) => {
+    if (g.voiceId) {
+      playVoice(g.voiceId, delayMs);
+    } else if (g.phrase) {
+      speakPhrase(g.phrase);
+    }
+  }, []);
+
+  const drawCanvas = useCallback(
+    (prog: number, gOffset: number) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const targetSize = Math.round(320 * dpr);
+      if (canvas.width !== targetSize || canvas.height !== targetSize) {
+        canvas.width = targetSize;
+        canvas.height = targetSize;
+      }
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, 320, 320);
+
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const stroke of glyph.strokes) {
+        ctx.beginPath();
+        stroke.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+        ctx.strokeStyle = '#E2EAE0';
+        ctx.lineWidth = 40;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.setLineDash([7, 9]);
+        stroke.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+        ctx.strokeStyle = '#92A69D';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Draw live finger trails directly from ref (0 React re-renders during drag)
+      for (const stroke of trailsRef.current) {
+        if (stroke.length === 1) {
+          ctx.beginPath();
+          ctx.arc(stroke[0].x, stroke[0].y, 13, 0, Math.PI * 2);
+          ctx.fillStyle = crayonColorRef.current;
+          ctx.fill();
+          continue;
+        }
+        if (stroke.length < 2) continue;
+        ctx.beginPath();
+        stroke.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+        ctx.strokeStyle = crayonColorRef.current;
+        ctx.lineWidth = 26;
+        ctx.stroke();
+      }
+
+      checkpoints.forEach((pt, idx) => {
+        const done = idx < prog;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, done ? 7 : 5, 0, Math.PI * 2);
+        ctx.fillStyle = done ? '#2B9361' : '#B7C6BE';
+        ctx.fill();
+      });
+
+      // Soft guiding bead along the CURRENT stroke whenever child is at the start of any stroke
+      const curRange = strokeRanges.find((r) => prog >= r.start && prog < r.end);
+      if (curRange && prog === curRange.start) {
+        const len = Math.max(1, curRange.end - curRange.start);
+        const g = checkpoints[curRange.start + (gOffset % len)];
+        if (g) {
+          ctx.beginPath();
+          ctx.arc(g.x, g.y, 12, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(247, 183, 49, 0.48)';
+          ctx.fill();
+        }
+      }
+
+      if (prog < checkpoints.length) {
+        const target = checkpoints[prog];
+        ctx.beginPath();
+        ctx.arc(target.x, target.y, 18, 0, Math.PI * 2);
+        ctx.fillStyle = '#F7B731';
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#182421';
+        ctx.stroke();
+      }
+    },
+    [glyph, checkpoints, strokeRanges]
+  );
 
   useEffect(() => {
-    preloadVoices(['trace-clear', 'trace-done', ...GLYPHS.map((g) => g.voiceId)]);
+    const voiceIds = GLYPHS.map((g) => g.voiceId).filter((v): v is VoiceClipId => Boolean(v));
+    preloadVoices(['trace-clear', 'trace-done', ...voiceIds]);
     return () => stopVoice();
   }, []);
 
   useEffect(() => {
-    setProgressIdx(0);
-    setTrails([]);
-    setGuideStep(0);
+    trailsRef.current = [];
+    progressRef.current = 0;
     completedRef.current = false;
-    playVoice(glyph.voiceId, 80);
-  }, [glyph]);
+    setProgressIdx(0);
+    setGuideOffset(0);
+    speakGlyphPrompt(glyph, 80);
+  }, [glyph, speakGlyphPrompt]);
 
-  // Gentle guiding bead animation when child hasn't started tracing yet
+  // Guiding bead ticks whenever child is waiting at the start of any stroke (including stroke 2 & 3 of A/I)
+  const isAtStrokeStart = strokeRanges.some((r) => progressIdx === r.start);
   useEffect(() => {
-    if (progressIdx > 0 || checkpoints.length === 0) return;
+    if (!isAtStrokeStart || progressIdx >= checkpoints.length) return;
     const id = window.setInterval(() => {
-      setGuideStep((prev) => (prev + 1) % checkpoints.length);
+      setGuideOffset((prev) => prev + 1);
     }, 180);
     return () => window.clearInterval(id);
-  }, [progressIdx, checkpoints.length]);
+  }, [isAtStrokeStart, progressIdx, checkpoints.length]);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = 320 * dpr;
-    canvas.height = 320 * dpr;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, 320, 320);
-
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    for (const stroke of glyph.strokes) {
-      ctx.beginPath();
-      stroke.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-      ctx.strokeStyle = '#E2EAE0';
-      ctx.lineWidth = 40;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.setLineDash([7, 9]);
-      stroke.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-      ctx.strokeStyle = '#92A69D';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-
-    for (const stroke of trails) {
-      if (stroke.length < 2) continue;
-      ctx.beginPath();
-      stroke.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-      ctx.strokeStyle = crayonColor;
-      ctx.lineWidth = 26;
-      ctx.stroke();
-    }
-
-    checkpoints.forEach((pt, idx) => {
-      const done = idx < progressIdx;
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, done ? 7 : 5, 0, Math.PI * 2);
-      ctx.fillStyle = done ? '#2B9361' : '#B7C6BE';
-      ctx.fill();
-    });
-
-    // Show soft guiding bead along stroke before child starts
-    if (progressIdx === 0 && checkpoints[guideStep]) {
-      const g = checkpoints[guideStep];
-      ctx.beginPath();
-      ctx.arc(g.x, g.y, 11, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(247, 183, 49, 0.45)';
-      ctx.fill();
-    }
-
-    if (progressIdx < checkpoints.length) {
-      const target = checkpoints[progressIdx];
-      ctx.beginPath();
-      ctx.arc(target.x, target.y, 18, 0, Math.PI * 2);
-      ctx.fillStyle = '#F7B731';
-      ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = '#182421';
-      ctx.stroke();
-    }
-  }, [glyph, checkpoints, progressIdx, trails, guideStep, crayonColor]);
+    drawCanvas(progressIdx, guideOffset);
+  }, [drawCanvas, progressIdx, guideOffset, crayonColor]);
 
   function toCanvasPoint(clientX: number, clientY: number): Point {
     const canvas = canvasRef.current;
@@ -198,24 +262,24 @@ export function TraceCanvas({ onComplete }: { onComplete: (stickerId: string) =>
   }
 
   function checkProgress(pt: Point): void {
-    setProgressIdx((prev) => {
-      const next = advanceCheckpoint(pt, checkpoints, prev, 40);
-      if (next > prev) {
-        triggerHaptic('tap');
-        playStepNote(next);
-        if (next >= checkpoints.length && !completedRef.current) {
-          completedRef.current = true;
-          triggerHaptic('success');
-          fireConfetti();
-          window.setTimeout(() => {
-            playSuccessChime();
-            onComplete('sticker-trace');
-            playVoice('trace-done', 400);
-          }, 220);
-        }
+    const prev = progressRef.current;
+    const next = advanceCheckpoint(pt, checkpoints, prev, 40);
+    if (next > prev) {
+      progressRef.current = next;
+      setProgressIdx(next);
+      triggerHaptic('tap');
+      playStepNote(next);
+      if (next >= checkpoints.length && !completedRef.current) {
+        completedRef.current = true;
+        triggerHaptic('success');
+        fireConfetti();
+        window.setTimeout(() => {
+          playSuccessChime();
+          onComplete('sticker-trace');
+          playVoice('trace-done', 400);
+        }, 220);
       }
-      return next;
-    });
+    }
   }
 
   function onPointerDown(e: ReactPointerEvent<HTMLCanvasElement>): void {
@@ -225,21 +289,23 @@ export function TraceCanvas({ onComplete }: { onComplete: (stickerId: string) =>
       // ignore synthetic events
     }
     const pt = toCanvasPoint(e.clientX, e.clientY);
-    setIsDrawing(true);
-    setTrails((prev) => [...prev, [pt]]);
+    isDrawingRef.current = true;
+    trailsRef.current.push([pt]);
     checkProgress(pt);
+    drawCanvas(progressRef.current, guideOffset);
   }
 
   function onPointerMove(e: ReactPointerEvent<HTMLCanvasElement>): void {
-    if (!isDrawing) return;
+    if (!isDrawingRef.current) return;
     const pt = toCanvasPoint(e.clientX, e.clientY);
-    setTrails((prev) => {
-      if (prev.length === 0) return [[pt]];
-      const copy = [...prev];
-      copy[copy.length - 1] = [...copy[copy.length - 1], pt];
-      return copy;
-    });
+    const active = trailsRef.current[trailsRef.current.length - 1];
+    if (active) {
+      active.push(pt);
+    } else {
+      trailsRef.current.push([pt]);
+    }
     checkProgress(pt);
+    drawCanvas(progressRef.current, guideOffset);
   }
 
   function onPointerUp(e: ReactPointerEvent<HTMLCanvasElement>): void {
@@ -250,7 +316,7 @@ export function TraceCanvas({ onComplete }: { onComplete: (stickerId: string) =>
     } catch {
       // ignore
     }
-    setIsDrawing(false);
+    isDrawingRef.current = false;
   }
 
   const isDone = progressIdx >= checkpoints.length;
@@ -258,18 +324,24 @@ export function TraceCanvas({ onComplete }: { onComplete: (stickerId: string) =>
   return (
     <section className="game-clean-stage" aria-label="Tebalkan Garis">
       <div className="game-top-bar">
-        <span className="pill-badge">{glyph.title}</span>
+        <span className="pill-badge">
+          {glyph.title}
+          {!isDone && glyph.strokes.length > 1 ? ` · Garis ${activeStrokeIdx + 1}/${glyph.strokes.length}` : ''}
+        </span>
         <div className="game-top-tools">
-          <button type="button" className="icon-tool-btn" onClick={() => playVoice(glyph.voiceId)} aria-label="Dengar panduan">
+          <button type="button" className="icon-tool-btn" onClick={() => speakGlyphPrompt(glyph)} aria-label="Dengar panduan">
             <IconSpeaker size={18} />
           </button>
           <button
             type="button"
             className="btn-outline touch-safe"
             onClick={() => {
-              setProgressIdx(0);
-              setTrails([]);
+              trailsRef.current = [];
+              progressRef.current = 0;
               completedRef.current = false;
+              setProgressIdx(0);
+              setGuideOffset(0);
+              drawCanvas(0, 0);
               playVoice('trace-clear');
             }}
           >
@@ -306,14 +378,14 @@ export function TraceCanvas({ onComplete }: { onComplete: (stickerId: string) =>
       </div>
 
       <div className="color-palette-bar" aria-label="Pilih warna krayon">
-        {CRAYON_COLORS.map((hex) => (
+        {CRAYON_COLORS.map((c) => (
           <button
-            key={hex}
+            key={c.hex}
             type="button"
-            className={`palette-swatch-btn ${crayonColor === hex ? 'is-active' : ''}`}
-            style={{ backgroundColor: hex }}
-            onClick={() => setCrayonColor(hex)}
-            aria-label={`Warna ${hex}`}
+            className={`palette-swatch-btn ${crayonColor === c.hex ? 'is-active' : ''}`}
+            style={{ backgroundColor: c.hex }}
+            onClick={() => setCrayonColor(c.hex)}
+            aria-label={`Warna ${c.name}`}
           />
         ))}
       </div>

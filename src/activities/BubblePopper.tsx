@@ -48,6 +48,12 @@ interface TouchRipple {
 }
 
 const SURPRISE_ITEMS = ['⭐️', '🌸', '🍓', '🎵', '🎈', '🐥', '🍬', '🚗', '🐱', '🍎'];
+const MAX_BUBBLES = 18;
+const WOBBLE_AMPLITUDE = 9;
+
+function getBubbleVisualX(b: LiveBubble): number {
+  return b.x + Math.sin(b.wobbleOffset) * WOBBLE_AMPLITUDE;
+}
 
 export function BubblePopper({
   onComplete
@@ -143,7 +149,7 @@ export function BubblePopper({
         hintUpdateTimer = 0;
         const target = bubbles[0];
         if (target) {
-          setHintPos({ x: target.x, y: target.y });
+          setHintPos({ x: getBubbleVisualX(target), y: target.y });
         }
       }
 
@@ -198,7 +204,7 @@ export function BubblePopper({
       // Render bubbles
       for (let i = 0; i < bubbles.length; i++) {
         const b = bubbles[i];
-        const cx = b.x;
+        const cx = getBubbleVisualX(b);
         const cy = b.y;
         const r = b.radius;
 
@@ -306,7 +312,7 @@ export function BubblePopper({
 
     for (let i = bubbles.length - 1; i >= 0; i--) {
       const b = bubbles[i];
-      if (isPointerInsideBubble(px, py, b.x, b.y, b.radius, 22)) {
+      if (isPointerInsideBubble(px, py, getBubbleVisualX(b), b.y, b.radius, 22)) {
         hitIndex = i;
         break;
       }
@@ -344,13 +350,14 @@ export function BubblePopper({
     setPopDisplay(newCount);
 
     // Create 8 radial droplets
+    const cx = getBubbleVisualX(bubble);
     const droplets: BurstDroplet[] = [];
     const numDroplets = 8;
     for (let i = 0; i < numDroplets; i++) {
       const angle = (i / numDroplets) * Math.PI * 2 + Math.random() * 0.2;
       const speed = 2.4 + Math.random() * 3.2;
       droplets.push({
-        x: bubble.x,
+        x: cx,
         y: bubble.y,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
@@ -362,7 +369,7 @@ export function BubblePopper({
 
     burstsRef.current.push({
       id: nextBubbleId.current++,
-      x: bubble.x,
+      x: cx,
       y: bubble.y,
       item: bubble.item,
       hue: bubble.hue,
@@ -407,6 +414,9 @@ export function BubblePopper({
       item: SURPRISE_ITEMS[Math.floor(Math.random() * SURPRISE_ITEMS.length)]
     };
 
+    if (bubblesRef.current.length >= MAX_BUBBLES) {
+      bubblesRef.current.shift();
+    }
     bubblesRef.current.push(newBubble);
   }
 

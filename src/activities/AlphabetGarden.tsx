@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type JSX } from 'react';
+import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
+import { motion } from 'motion/react';
 import { IconSpeaker, TapHintFinger, VisualStarMeter } from '../components/Art.tsx';
 import {
   playBubblePop,
@@ -71,6 +72,21 @@ const LETTER_PACKS: Array<{ id: string; label: string; letters: string[] }> = [
   { id: 'uz', label: 'U–Z', letters: ['U', 'V', 'W', 'X', 'Y', 'Z'] }
 ];
 
+function shuffleArray<T>(arr: T[]): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function buildAlphabetChoices(target: AlphabetItem, pool: AlphabetItem[]): AlphabetItem[] {
+  const source = pool.length >= 3 ? pool : ALPHABET_LIST;
+  const others = shuffleArray(source.filter((c) => c.letter !== target.letter)).slice(0, 2);
+  return shuffleArray([target, ...others]);
+}
+
 export function AlphabetGarden({ onComplete }: { onComplete: (stickerId: string) => void }): JSX.Element {
   const [tab, setTab] = useState<'learn' | 'quiz'>('learn');
   const [packId, setPackId] = useState<string>('vokal');
@@ -80,7 +96,12 @@ export function AlphabetGarden({ onComplete }: { onComplete: (stickerId: string)
 
   const [quizScore, setQuizScore] = useState(0);
   const [quizTarget, setQuizTarget] = useState<AlphabetItem>(ALPHABET_LIST[0]);
+  const [quizChoices, setQuizChoices] = useState<AlphabetItem[]>(() =>
+    buildAlphabetChoices(ALPHABET_LIST[0], ALPHABET_LIST.slice(0, 5))
+  );
   const [quizFeedback, setQuizFeedback] = useState<string | null>(null);
+  const quizLockedRef = useRef(false);
+  const quizTimerRef = useRef<number | null>(null);
 
   const activePack = LETTER_PACKS.find((p) => p.id === packId) ?? LETTER_PACKS[0];
   const packItems = activePack.letters
@@ -93,7 +114,10 @@ export function AlphabetGarden({ onComplete }: { onComplete: (stickerId: string)
     preloadVoices(['alphabet-intro', 'alphabet-done', ...ALPHABET_LIST.map((i) => i.voiceId)]);
     preloadAnimalSfx(Object.values(LETTER_ANIMAL_SFX));
     playVoice('alphabet-intro', 80);
-    return () => stopVoice();
+    return () => {
+      if (quizTimerRef.current !== null) window.clearTimeout(quizTimerRef.current);
+      stopVoice();
+    };
   }, []);
 
   function handleSelectLetter(item: AlphabetItem): void {
@@ -124,25 +148,28 @@ export function AlphabetGarden({ onComplete }: { onComplete: (stickerId: string)
     });
   }
 
-  function setupNewQuiz(items: AlphabetItem[] = packItems): void {
-    const rand = items[Math.floor(Math.random() * items.length)] ?? ALPHABET_LIST[0];
-    setQuizTarget(rand);
-    setQuizFeedback(null);
-    playVoice(rand.voiceId, 80);
-  }
-
-  const quizChoices = useMemo(() => {
-    const pool = packItems.length >= 3 ? packItems : ALPHABET_LIST;
-    const choices = [quizTarget];
-    for (const cand of pool) {
-      if (choices.length >= 3) break;
-      if (!choices.some((c) => c.letter === cand.letter)) choices.push(cand);
-    }
-    return choices.sort((a, b) => a.letter.localeCompare(b.letter));
-  }, [quizTarget, packItems]);
+  const setupNewQuiz = useCallback(
+    (items: AlphabetItem[] = packItems, avoidLetter?: string): void => {
+      if (quizTimerRef.current !== null) {
+        window.clearTimeout(quizTimerRef.current);
+        quizTimerRef.current = null;
+      }
+      quizLockedRef.current = false;
+      const eligible =
+        avoidLetter && items.length > 1 ? items.filter((i) => i.letter !== avoidLetter) : items;
+      const rand = eligible[Math.floor(Math.random() * eligible.length)] ?? items[0] ?? ALPHABET_LIST[0];
+      setQuizTarget(rand);
+      setQuizChoices(buildAlphabetChoices(rand, items));
+      setQuizFeedback(null);
+      playVoice(rand.voiceId, 80);
+    },
+    [packItems]
+  );
 
   function handleAnswerQuiz(choice: AlphabetItem): void {
+    if (quizLockedRef.current) return;
     if (choice.letter === quizTarget.letter) {
+      quizLockedRef.current = true;
       triggerHaptic('success');
       fireConfetti({ count: 30 });
       playSuccessChime();
@@ -153,7 +180,10 @@ export function AlphabetGarden({ onComplete }: { onComplete: (stickerId: string)
         setRewarded(true);
         onComplete('sticker-alphabet');
       }
-      window.setTimeout(() => setupNewQuiz(), 1200);
+      quizTimerRef.current = window.setTimeout(() => {
+        quizTimerRef.current = null;
+        setupNewQuiz(packItems, choice.letter);
+      }, 1200);
     } else {
       playBubblePop(250);
       setQuizFeedback(`Itu ${choice.letter}. Cari huruf ${quizTarget.letter}!`);
@@ -239,32 +269,34 @@ export function AlphabetGarden({ onComplete }: { onComplete: (stickerId: string)
           </div>
 
           <div className="alpha-focus-card" style={{ backgroundColor: currentItem.bgTint, borderColor: currentItem.color }}>
-            <button
+            <motion.button
               type="button"
               className="alpha-letter-hero"
               style={{ backgroundColor: currentItem.color }}
+              whileTap={{ scale: 0.92 }}
               onClick={() => {
                 playNote(523.25, 0.35, 0.25);
-                playVoice(currentItem.voiceId);
+                handleSelectLetter(currentItem);
               }}
             >
               {learnedSet.size === 0 && (
                 <span className="tile-tap-guide"><TapHintFinger size={32} /></span>
               )}
               <strong>{currentItem.letter}{currentItem.letter.toLowerCase()}</strong>
-            </button>
+            </motion.button>
 
-            <button
+            <motion.button
               type="button"
               className="alpha-word-hero"
+              whileTap={{ scale: 0.94 }}
               onClick={() => {
                 playBubblePop(440);
-                playVoice(currentItem.voiceId);
+                handleSelectLetter(currentItem);
               }}
             >
               <span className="alpha-hero-emoji" aria-hidden="true">{currentItem.emoji}</span>
               <strong>{currentItem.word}</strong>
-            </button>
+            </motion.button>
           </div>
         </>
       ) : (
