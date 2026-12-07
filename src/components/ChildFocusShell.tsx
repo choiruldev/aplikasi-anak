@@ -1,4 +1,5 @@
 import { useState, type JSX, type ReactNode } from 'react';
+import { motion } from 'motion/react';
 import { IconLock, IconSpeaker, IconStar } from '../components/Art.tsx';
 import { LightbulbIcon } from '../components/ModuleIcons.tsx';
 import type { SimulationModuleMeta } from '../data/stimulationData.ts';
@@ -160,7 +161,15 @@ export function ChildFocusShell({
             </div>
           </div>
         ) : (
-          children
+          <motion.div
+            key={moduleMeta.key}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.28, ease: 'easeOut' }}
+            style={{ width: '100%' }}
+          >
+            {children}
+          </motion.div>
         )}
       </main>
 

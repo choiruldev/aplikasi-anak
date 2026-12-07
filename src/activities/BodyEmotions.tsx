@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { IconSpeaker, VisualStarMeter } from '../components/Art.tsx';
 import { playBubblePop, playGentlePop, playSuccessChime, speakPhrase, stopVoice } from '../lib/audio.ts';
 import { fireConfetti, triggerHaptic } from '../lib/confetti.ts';
@@ -87,20 +87,35 @@ export function BodyEmotions({
 
   const lockedRef = useRef(false);
   const timerRef = useRef<number | null>(null);
+  const promptTimerRef = useRef<number | null>(null);
 
   const story = STORIES[storyIdx % STORIES.length];
 
   useEffect(() => {
     return () => {
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      if (promptTimerRef.current !== null) window.clearTimeout(promptTimerRef.current);
       stopVoice();
     };
   }, []);
 
   useEffect(() => {
-    if (tab === 'emotions') {
-      speakPhrase(story.scene);
+    if (promptTimerRef.current !== null) {
+      window.clearTimeout(promptTimerRef.current);
+      promptTimerRef.current = null;
     }
+    if (tab === 'emotions') {
+      promptTimerRef.current = window.setTimeout(() => {
+        promptTimerRef.current = null;
+        speakPhrase(story.scene);
+      }, 420);
+    }
+    return () => {
+      if (promptTimerRef.current !== null) {
+        window.clearTimeout(promptTimerRef.current);
+        promptTimerRef.current = null;
+      }
+    };
   }, [tab, storyIdx, story.scene]);
 
   function tapBodyPart(part: BodyPartId): void {
@@ -142,8 +157,9 @@ export function BodyEmotions({
       timerRef.current = window.setTimeout(() => {
         timerRef.current = null;
         lockedRef.current = false;
+        setFeedback('Pilih ekspresi yang cocok!');
         setStoryIdx((i) => (i + 1) % STORIES.length);
-      }, 1050);
+      }, 2200);
     } else {
       playBubblePop(250);
       setFeedback('Yuk coba ekspresi satu lagi!');
@@ -319,27 +335,36 @@ export function BodyEmotions({
           </svg>
         </div>
       ) : (
-        <div className="habit-visual-stage">
-          <div className="story-prompt-card" onClick={() => speakPhrase(story.scene)} style={{ cursor: 'pointer' }}>
-            <p>{story.scene}</p>
-          </div>
-          <p className="game-mini-status">{feedback}</p>
-          <div className="edu-cards-grid">
-            {EMOTIONS.map((em) => (
-              <motion.button
-                key={em.id}
-                type="button"
-                className="edu-word-card"
-                style={{ backgroundColor: em.bg }}
-                whileTap={{ scale: 0.92 }}
-                onClick={() => answerEmotion(em.id)}
-              >
-                <EmotionFaceSvg id={em.id} size={58} />
-                <strong>{em.label}</strong>
-              </motion.button>
-            ))}
-          </div>
-        </div>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={story.id}
+            className="habit-visual-stage"
+            initial={{ opacity: 0, y: 12, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.97 }}
+            transition={{ duration: 0.3, ease: 'easeOut' }}
+          >
+            <div className="story-prompt-card" onClick={() => speakPhrase(story.scene)} style={{ cursor: 'pointer' }}>
+              <p>{story.scene}</p>
+            </div>
+            <p className="game-mini-status">{feedback}</p>
+            <div className="edu-cards-grid">
+              {EMOTIONS.map((em) => (
+                <motion.button
+                  key={em.id}
+                  type="button"
+                  className="edu-word-card"
+                  style={{ backgroundColor: em.bg }}
+                  whileTap={{ scale: 0.92 }}
+                  onClick={() => answerEmotion(em.id)}
+                >
+                  <EmotionFaceSvg id={em.id} size={58} />
+                  <strong>{em.label}</strong>
+                </motion.button>
+              ))}
+            </div>
+          </motion.div>
+        </AnimatePresence>
       )}
     </section>
   );

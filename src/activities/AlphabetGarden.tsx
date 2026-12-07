@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { IconSpeaker, TapHintFinger, VisualStarMeter } from '../components/Art.tsx';
 import {
   playBubblePop,
@@ -164,7 +164,7 @@ export function AlphabetGarden({ onComplete }: { onComplete: (stickerId: string)
       setQuizTarget(rand);
       setQuizChoices(buildAlphabetChoices(rand, items));
       setQuizFeedback(null);
-      playVoice(rand.voiceId, 80);
+      playVoice(rand.voiceId, 420);
     },
     [packItems]
   );
@@ -186,7 +186,7 @@ export function AlphabetGarden({ onComplete }: { onComplete: (stickerId: string)
       quizTimerRef.current = window.setTimeout(() => {
         quizTimerRef.current = null;
         setupNewQuiz(packItems, choice.letter);
-      }, 1200);
+      }, 2000);
     } else {
       playBubblePop(250);
       setQuizFeedback(`Itu ${choice.letter}. Cari huruf ${quizTarget.letter}!`);
@@ -201,7 +201,15 @@ export function AlphabetGarden({ onComplete }: { onComplete: (stickerId: string)
           <button
             type="button"
             className={`pill-btn touch-safe ${tab === 'learn' ? 'is-active' : ''}`}
-            onClick={() => setTab('learn')}
+            onClick={() => {
+              if (quizTimerRef.current !== null) {
+                window.clearTimeout(quizTimerRef.current);
+                quizTimerRef.current = null;
+              }
+              quizLockedRef.current = false;
+              stopVoice();
+              setTab('learn');
+            }}
           >
             Belajar
           </button>
@@ -303,24 +311,33 @@ export function AlphabetGarden({ onComplete }: { onComplete: (stickerId: string)
           </div>
         </>
       ) : (
-        <div className="alpha-quiz-box">
-          <span className="alpha-hero-emoji" aria-hidden="true">{quizTarget.emoji}</span>
-          <h2 className="edu-prompt-title">Huruf awal "{quizTarget.word}"?</h2>
-          {quizFeedback && <p className="game-mini-status">{quizFeedback}</p>}
-          <div className="syllable-choices-row">
-            {quizChoices.map((c) => (
-              <button
-                key={c.letter}
-                type="button"
-                className="syllable-pick-btn"
-                style={{ borderColor: c.color, color: c.color }}
-                onClick={() => handleAnswerQuiz(c)}
-              >
-                {c.letter}
-              </button>
-            ))}
-          </div>
-        </div>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={`aq-${quizScore}-${quizTarget.letter}`}
+            className="alpha-quiz-box"
+            initial={{ opacity: 0, y: 12, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.97 }}
+            transition={{ duration: 0.3, ease: 'easeOut' }}
+          >
+            <span className="alpha-hero-emoji" aria-hidden="true">{quizTarget.emoji}</span>
+            <h2 className="edu-prompt-title">Huruf awal "{quizTarget.word}"?</h2>
+            {quizFeedback && <p className="game-mini-status">{quizFeedback}</p>}
+            <div className="syllable-choices-row">
+              {quizChoices.map((c) => (
+                <button
+                  key={c.letter}
+                  type="button"
+                  className="syllable-pick-btn"
+                  style={{ borderColor: c.color, color: c.color }}
+                  onClick={() => handleAnswerQuiz(c)}
+                >
+                  {c.letter}
+                </button>
+              ))}
+            </div>
+          </motion.div>
+        </AnimatePresence>
       )}
     </section>
   );

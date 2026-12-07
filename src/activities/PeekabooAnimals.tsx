@@ -479,9 +479,9 @@ export function PeekabooAnimals({
       setGuessOptions(buildGuessOptions(target));
       setGuessSolved(false);
       setGuessMsg(`Siapa yang bunyi "${target.soundWord}"?`);
-      playRealAnimalSfx(target.id);
+      scheduleTimer(() => playRealAnimalSfx(target.id), 440);
     },
-    [clearAllTimers]
+    [clearAllTimers, scheduleTimer]
   );
 
   function answerGuess(choice: PeekabooAnimal): void {
@@ -495,7 +495,7 @@ export function PeekabooAnimals({
       playSuccessChime();
       fireConfetti({ count: 32 });
       playRealAnimalSfx(choice.id);
-      scheduleTimer(() => speakPhrase('Horeee! Betul sekali, kamu pintar!'), 580);
+      scheduleTimer(() => speakPhrase('Horeee! Betul sekali, kamu pintar!'), 920);
       setGuessMsg(`BAAA! Betul, itu ${choice.name} (${choice.soundWord})!`);
       const next = guessScore + 1;
       setGuessScore(next);
@@ -504,7 +504,7 @@ export function PeekabooAnimals({
         onComplete('sticker-peekaboo');
       }
       const solvedIdx = guessTargetIdx;
-      scheduleTimer(() => setupNextGuess(solvedIdx), 2100);
+      scheduleTimer(() => setupNextGuess(solvedIdx), 3500);
     } else {
       playBubblePop(250);
       setGuessMsg(`Itu ${choice.name}. Yuk dengar lagi!`);
@@ -761,49 +761,58 @@ export function PeekabooAnimals({
           </AnimatePresence>
         </div>
       ) : (
-        <div className="habit-visual-stage">
-          <motion.button
-            type="button"
-            className={`guess-mystery-box ${guessSolved ? 'is-solved' : ''}`}
-            onClick={() => playGuessClue(guessTarget)}
-            animate={guessSolved ? { scale: [0.9, 1.06, 1], y: 0 } : { y: [0, -6, 0] }}
-            whileTap={{ scale: 0.94 }}
-            transition={
-              guessSolved
-                ? SPRING_BOUNCY
-                : { y: { duration: 2.6, repeat: Infinity, ease: 'easeInOut' } }
-            }
-            aria-label="Dengarkan suara hewan misteri"
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={`guess-${guessScore}-${guessTarget.id}`}
+            className="habit-visual-stage"
+            initial={{ opacity: 0, y: 12, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.97 }}
+            transition={{ duration: 0.3, ease: 'easeOut' }}
           >
-            {guessSolved ? (
-              renderAnimalArt(guessTarget, 108)
-            ) : (
-              <>
-                <span className="guess-q-mark">🎁</span>
-                <strong>Ketuk Dengar Suara 🔊</strong>
-              </>
-            )}
-          </motion.button>
+            <motion.button
+              type="button"
+              className={`guess-mystery-box ${guessSolved ? 'is-solved' : ''}`}
+              onClick={() => playGuessClue(guessTarget)}
+              animate={guessSolved ? { scale: [0.9, 1.06, 1], y: 0 } : { y: [0, -6, 0] }}
+              whileTap={{ scale: 0.94 }}
+              transition={
+                guessSolved
+                  ? SPRING_BOUNCY
+                  : { y: { duration: 2.6, repeat: Infinity, ease: 'easeInOut' } }
+              }
+              aria-label="Dengarkan suara hewan misteri"
+            >
+              {guessSolved ? (
+                renderAnimalArt(guessTarget, 108)
+              ) : (
+                <>
+                  <span className="guess-q-mark">🎁</span>
+                  <strong>Ketuk Dengar Suara 🔊</strong>
+                </>
+              )}
+            </motion.button>
 
-          <h2 className="edu-prompt-title">{guessMsg}</h2>
+            <h2 className="edu-prompt-title">{guessMsg}</h2>
 
-          <div className="guess-options-row">
-            {guessOptions.map((choice) => (
-              <motion.button
-                key={choice.id}
-                type="button"
-                className="edu-word-card touch-safe"
-                style={{ backgroundColor: choice.cardTint }}
-                whileTap={{ scale: 0.94 }}
-                transition={SPRING_SOFT}
-                onClick={() => answerGuess(choice)}
-              >
-                {renderAnimalArt(choice, 68)}
-                <strong>{choice.name}</strong>
-              </motion.button>
-            ))}
-          </div>
-        </div>
+            <div className="guess-options-row">
+              {guessOptions.map((choice) => (
+                <motion.button
+                  key={choice.id}
+                  type="button"
+                  className="edu-word-card touch-safe"
+                  style={{ backgroundColor: choice.cardTint }}
+                  whileTap={{ scale: 0.94 }}
+                  transition={SPRING_SOFT}
+                  onClick={() => answerGuess(choice)}
+                >
+                  {renderAnimalArt(choice, 68)}
+                  <strong>{choice.name}</strong>
+                </motion.button>
+              ))}
+            </div>
+          </motion.div>
+        </AnimatePresence>
       )}
     </section>
   );

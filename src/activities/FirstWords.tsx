@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { IconSpeaker, VisualStarMeter } from '../components/Art.tsx';
 import { playBubblePop, playGentlePop, playSuccessChime, speakPhrase, stopVoice } from '../lib/audio.ts';
 import { fireConfetti, triggerHaptic } from '../lib/confetti.ts';
@@ -72,12 +72,14 @@ export function FirstWords({
 
   const quizLockedRef = useRef(false);
   const quizTimerRef = useRef<number | null>(null);
+  const promptTimerRef = useRef<number | null>(null);
 
   const visibleWords = WORDS.filter((w) => w.category === category);
 
   useEffect(() => {
     return () => {
       if (quizTimerRef.current !== null) window.clearTimeout(quizTimerRef.current);
+      if (promptTimerRef.current !== null) window.clearTimeout(promptTimerRef.current);
       stopVoice();
     };
   }, []);
@@ -109,6 +111,10 @@ export function FirstWords({
       window.clearTimeout(quizTimerRef.current);
       quizTimerRef.current = null;
     }
+    if (promptTimerRef.current !== null) {
+      window.clearTimeout(promptTimerRef.current);
+      promptTimerRef.current = null;
+    }
     quizLockedRef.current = false;
     const list = WORDS.filter((w) => w.category === cat);
     const eligible = avoidId && list.length > 1 ? list.filter((w) => w.id !== avoidId) : list;
@@ -116,7 +122,10 @@ export function FirstWords({
     setQuizTarget(chosen);
     setQuizChoices(buildWordChoices(chosen));
     setQuizMsg(useEnglish ? `Where is ${chosen.enLabel}?` : `Mana ${chosen.idLabel}?`);
-    speakCard(chosen, useEnglish);
+    promptTimerRef.current = window.setTimeout(() => {
+      promptTimerRef.current = null;
+      speakCard(chosen, useEnglish);
+    }, 420);
   }
 
   function answerQuiz(choice: WordCard): void {
@@ -136,7 +145,7 @@ export function FirstWords({
       quizTimerRef.current = window.setTimeout(() => {
         quizTimerRef.current = null;
         nextQuiz(category, choice.id);
-      }, 1000);
+      }, 1900);
     } else {
       playBubblePop(250);
       setQuizMsg(
@@ -159,6 +168,10 @@ export function FirstWords({
               if (quizTimerRef.current !== null) {
                 window.clearTimeout(quizTimerRef.current);
                 quizTimerRef.current = null;
+              }
+              if (promptTimerRef.current !== null) {
+                window.clearTimeout(promptTimerRef.current);
+                promptTimerRef.current = null;
               }
               quizLockedRef.current = false;
               stopVoice();
@@ -238,24 +251,33 @@ export function FirstWords({
           ))}
         </div>
       ) : (
-        <div className="habit-visual-stage">
-          <h2 className="edu-prompt-title">{quizMsg}</h2>
-          <div className="edu-cards-grid is-three-col">
-            {quizChoices.map((choice) => (
-              <motion.button
-                key={choice.id}
-                type="button"
-                className="edu-word-card"
-                style={{ backgroundColor: choice.tint }}
-                whileTap={{ scale: 0.92 }}
-                onClick={() => answerQuiz(choice)}
-              >
-                <span className="word-card-emoji" aria-hidden="true">{choice.emoji}</span>
-                <strong>{bilingual ? choice.enLabel : choice.idLabel}</strong>
-              </motion.button>
-            ))}
-          </div>
-        </div>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={`fw-${category}-${quizScore}-${quizTarget.id}`}
+            className="habit-visual-stage"
+            initial={{ opacity: 0, y: 12, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.97 }}
+            transition={{ duration: 0.3, ease: 'easeOut' }}
+          >
+            <h2 className="edu-prompt-title">{quizMsg}</h2>
+            <div className="edu-cards-grid is-three-col">
+              {quizChoices.map((choice) => (
+                <motion.button
+                  key={choice.id}
+                  type="button"
+                  className="edu-word-card"
+                  style={{ backgroundColor: choice.tint }}
+                  whileTap={{ scale: 0.92 }}
+                  onClick={() => answerQuiz(choice)}
+                >
+                  <span className="word-card-emoji" aria-hidden="true">{choice.emoji}</span>
+                  <strong>{bilingual ? choice.enLabel : choice.idLabel}</strong>
+                </motion.button>
+              ))}
+            </div>
+          </motion.div>
+        </AnimatePresence>
       )}
     </section>
   );

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type JSX, type PointerEvent as ReactPointerEvent } from 'react';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { IconSpeaker, TapHintFinger, VisualStarMeter } from '../components/Art.tsx';
 import {
   playBubblePop,
@@ -143,9 +143,9 @@ export function ColorGarden({
         setFindFeedback(null);
         setFindIdx(nextIdx);
         setFindChoices(buildFindChoices(nextIdx));
-        // Automatically speak the NEW target color so pre-reading toddlers know what to find!
-        playVoice(TODDLER_COLORS[nextIdx].voiceId, 80);
-      }, 850);
+        // Speak the NEW target color after a calm breathing beat as the new cards fade in
+        playVoice(TODDLER_COLORS[nextIdx].voiceId, 420);
+      }, 1850);
     } else {
       playBubblePop(240);
       setFindFeedback(`Itu warna ${picked.name.toLowerCase()}. Yuk cari ${targetFind.name}!`);
@@ -193,7 +193,21 @@ export function ColorGarden({
     >
       <div className="game-top-bar">
         <div className="chip-row" role="tablist">
-          <button type="button" role="tab" aria-selected={mode === 'explore'} className={`pill-btn touch-safe ${mode === 'explore' ? 'is-active' : ''}`} onClick={() => setMode('explore')}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'explore'}
+            className={`pill-btn touch-safe ${mode === 'explore' ? 'is-active' : ''}`}
+            onClick={() => {
+              if (findTimerRef.current !== null) {
+                window.clearTimeout(findTimerRef.current);
+                findTimerRef.current = null;
+              }
+              findLockedRef.current = false;
+              stopVoice();
+              setMode('explore');
+            }}
+          >
             Kenal
           </button>
           <button
@@ -204,7 +218,7 @@ export function ColorGarden({
             onClick={() => {
               findLockedRef.current = false;
               setMode('find');
-              playVoice(targetFind.voiceId, 80);
+              playVoice(targetFind.voiceId, 320);
             }}
           >
             Cari ({findScore})
@@ -215,6 +229,12 @@ export function ColorGarden({
             aria-selected={mode === 'mix'}
             className={`pill-btn touch-safe ${mode === 'mix' ? 'is-active' : ''}`}
             onClick={() => {
+              if (findTimerRef.current !== null) {
+                window.clearTimeout(findTimerRef.current);
+                findTimerRef.current = null;
+              }
+              findLockedRef.current = false;
+              stopVoice();
               setMode('mix');
               setMixRevealed(false);
               setMixStep({ a: false, b: false });
@@ -275,27 +295,36 @@ export function ColorGarden({
       )}
 
       {mode === 'find' && (
-        <div className="habit-visual-stage">
-          <h2 className="edu-prompt-title">
-            Ketuk benda warna <span style={{ color: targetFind.hex }}>{targetFind.name}</span>!
-          </h2>
-          {findFeedback && <p className="game-mini-status">{findFeedback}</p>}
-          <div className="edu-cards-grid is-three-col">
-            {findChoices.map((c) => (
-              <motion.button
-                key={c.id}
-                type="button"
-                className="edu-word-card"
-                style={{ backgroundColor: c.lightHex, borderColor: c.hex }}
-                whileTap={{ scale: 0.92 }}
-                onClick={() => handleFindPick(c)}
-              >
-                <span className="word-card-emoji" aria-hidden="true">{c.emoji}</span>
-                <strong>{c.itemTitle}</strong>
-              </motion.button>
-            ))}
-          </div>
-        </div>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={`cg-${findScore}-${findIdx}`}
+            className="habit-visual-stage"
+            initial={{ opacity: 0, y: 12, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.97 }}
+            transition={{ duration: 0.3, ease: 'easeOut' }}
+          >
+            <h2 className="edu-prompt-title">
+              Ketuk benda warna <span style={{ color: targetFind.hex }}>{targetFind.name}</span>!
+            </h2>
+            {findFeedback && <p className="game-mini-status">{findFeedback}</p>}
+            <div className="edu-cards-grid is-three-col">
+              {findChoices.map((c) => (
+                <motion.button
+                  key={c.id}
+                  type="button"
+                  className="edu-word-card"
+                  style={{ backgroundColor: c.lightHex, borderColor: c.hex }}
+                  whileTap={{ scale: 0.92 }}
+                  onClick={() => handleFindPick(c)}
+                >
+                  <span className="word-card-emoji" aria-hidden="true">{c.emoji}</span>
+                  <strong>{c.itemTitle}</strong>
+                </motion.button>
+              ))}
+            </div>
+          </motion.div>
+        </AnimatePresence>
       )}
 
       {mode === 'mix' && (

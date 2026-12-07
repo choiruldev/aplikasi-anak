@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { IconSpeaker, VisualStarMeter } from '../components/Art.tsx';
 import { playBubblePop, playGentlePop, playSuccessChime, speakPhrase, stopVoice } from '../lib/audio.ts';
 import { fireConfetti, triggerHaptic } from '../lib/confetti.ts';
@@ -146,6 +146,7 @@ export function SizeSorter({
 
   const lockedRef = useRef(false);
   const timerRef = useRef<number | null>(null);
+  const promptTimerRef = useRef<number | null>(null);
 
   const current = PAIR_ROUNDS[roundIdx % PAIR_ROUNDS.length];
   const bigOnLeft = roundIdx % 2 === 0;
@@ -154,17 +155,31 @@ export function SizeSorter({
   useEffect(() => {
     return () => {
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      if (promptTimerRef.current !== null) window.clearTimeout(promptTimerRef.current);
       stopVoice();
     };
   }, []);
 
   useEffect(() => {
-    if (level === 'compare') {
-      speakPhrase(`Mana yang lebih ${current.ask}?`);
-    } else {
-      speakPhrase('Urutkan dari kecil, sedang, lalu besar!');
+    if (promptTimerRef.current !== null) {
+      window.clearTimeout(promptTimerRef.current);
+      promptTimerRef.current = null;
     }
-  }, [level, roundIdx, current.ask]);
+    promptTimerRef.current = window.setTimeout(() => {
+      promptTimerRef.current = null;
+      if (level === 'compare') {
+        speakPhrase(`Mana yang lebih ${current.ask}?`);
+      } else {
+        speakPhrase('Urutkan dari kecil, sedang, lalu besar!');
+      }
+    }, 420);
+    return () => {
+      if (promptTimerRef.current !== null) {
+        window.clearTimeout(promptTimerRef.current);
+        promptTimerRef.current = null;
+      }
+    };
+  }, [level, roundIdx, orderRound, current.ask]);
 
   function choosePair(picked: 'besar' | 'kecil'): void {
     if (lockedRef.current) return;
@@ -184,8 +199,9 @@ export function SizeSorter({
       timerRef.current = window.setTimeout(() => {
         timerRef.current = null;
         lockedRef.current = false;
+        setFeedback('Pilih yang ukurannya cocok!');
         setRoundIdx((r) => (r + 1) % PAIR_ROUNDS.length);
-      }, 900);
+      }, 2350);
     } else {
       playBubblePop(240);
       setFeedback(`Yuk cari yang ${current.ask}!`);
@@ -220,7 +236,7 @@ export function SizeSorter({
           setOrderRound((r) => r + 1);
           setScrambledOrder(shuffleOrderItems());
           setFeedback('Hebat! Coba urutkan gambar baru!');
-        }, 1200);
+        }, 2150);
       }
     } else {
       playBubblePop(230);
@@ -290,55 +306,73 @@ export function SizeSorter({
       </div>
 
       {level === 'compare' ? (
-        <>
-          <h2 className="edu-prompt-title">
-            Mana yang lebih <span>{current.ask.toUpperCase()}</span>?
-          </h2>
-          <p className="game-mini-status">{feedback}</p>
-          <div className="size-choice-row">
-            <motion.button
-              type="button"
-              className="size-choice-card"
-              whileTap={{ scale: 0.94 }}
-              onClick={() => choosePair(bigOnLeft ? 'besar' : 'kecil')}
-            >
-              <ObjectArt kind={bigOnLeft ? current.bigKind : current.smallKind} scale={bigOnLeft ? 1.25 : 0.72} />
-              <strong>{bigOnLeft ? current.bigName : current.smallName}</strong>
-            </motion.button>
-            <motion.button
-              type="button"
-              className="size-choice-card"
-              whileTap={{ scale: 0.94 }}
-              onClick={() => choosePair(bigOnLeft ? 'kecil' : 'besar')}
-            >
-              <ObjectArt kind={bigOnLeft ? current.smallKind : current.bigKind} scale={bigOnLeft ? 0.72 : 1.25} />
-              <strong>{bigOnLeft ? current.smallName : current.bigName}</strong>
-            </motion.button>
-          </div>
-        </>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={`cmp-${roundIdx}`}
+            initial={{ opacity: 0, y: 12, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.97 }}
+            transition={{ duration: 0.3, ease: 'easeOut' }}
+            style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'inherit' }}
+          >
+            <h2 className="edu-prompt-title">
+              Mana yang lebih <span>{current.ask.toUpperCase()}</span>?
+            </h2>
+            <p className="game-mini-status">{feedback}</p>
+            <div className="size-choice-row">
+              <motion.button
+                type="button"
+                className="size-choice-card"
+                whileTap={{ scale: 0.94 }}
+                onClick={() => choosePair(bigOnLeft ? 'besar' : 'kecil')}
+              >
+                <ObjectArt kind={bigOnLeft ? current.bigKind : current.smallKind} scale={bigOnLeft ? 1.25 : 0.72} />
+                <strong>{bigOnLeft ? current.bigName : current.smallName}</strong>
+              </motion.button>
+              <motion.button
+                type="button"
+                className="size-choice-card"
+                whileTap={{ scale: 0.94 }}
+                onClick={() => choosePair(bigOnLeft ? 'kecil' : 'besar')}
+              >
+                <ObjectArt kind={bigOnLeft ? current.smallKind : current.bigKind} scale={bigOnLeft ? 0.72 : 1.25} />
+                <strong>{bigOnLeft ? current.smallName : current.bigName}</strong>
+              </motion.button>
+            </div>
+          </motion.div>
+        </AnimatePresence>
       ) : (
-        <>
-          <h2 className="edu-prompt-title">Ketuk urutan: <span>Kecil → Sedang → Besar</span></h2>
-          <p className="game-mini-status">{feedback}</p>
-          <div className="order-three-row">
-            {scrambledOrder.map((item) => {
-              const done = pickedOrder.includes(item.id);
-              return (
-                <motion.button
-                  key={`${orderRound}-${item.id}`}
-                  type="button"
-                  disabled={done}
-                  className={`size-choice-card ${done ? 'is-done' : ''}`}
-                  whileTap={!done ? { scale: 0.92 } : undefined}
-                  onClick={() => pickOrderItem(item.id)}
-                >
-                  <ObjectArt kind={orderKind} scale={item.scale} />
-                  <strong>{done ? `✓ ${item.label}` : item.label}</strong>
-                </motion.button>
-              );
-            })}
-          </div>
-        </>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={`ord-${orderRound}`}
+            initial={{ opacity: 0, y: 12, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.97 }}
+            transition={{ duration: 0.3, ease: 'easeOut' }}
+            style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'inherit' }}
+          >
+            <h2 className="edu-prompt-title">Ketuk urutan: <span>Kecil → Sedang → Besar</span></h2>
+            <p className="game-mini-status">{feedback}</p>
+            <div className="order-three-row">
+              {scrambledOrder.map((item) => {
+                const done = pickedOrder.includes(item.id);
+                return (
+                  <motion.button
+                    key={`${orderRound}-${item.id}`}
+                    type="button"
+                    disabled={done}
+                    className={`size-choice-card ${done ? 'is-done' : ''}`}
+                    whileTap={!done ? { scale: 0.92 } : undefined}
+                    onClick={() => pickOrderItem(item.id)}
+                  >
+                    <ObjectArt kind={orderKind} scale={item.scale} />
+                    <strong>{done ? `✓ ${item.label}` : item.label}</strong>
+                  </motion.button>
+                );
+              })}
+            </div>
+          </motion.div>
+        </AnimatePresence>
       )}
     </section>
   );

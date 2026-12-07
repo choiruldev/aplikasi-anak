@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { IconSpeaker, TapHintFinger, VisualStarMeter } from '../components/Art.tsx';
 import {
   playBubblePop,
@@ -150,7 +150,7 @@ export function NumberGarden({ onComplete }: { onComplete: (stickerId: string) =
       setQuizTarget(target);
       setQuizOptions(buildQuizOptions(target, rangeLimit));
       setQuizMsg(`Cari kotak berisi ${target} benda!`);
-      playVoice(NUMBER_CARDS[target - 1].voiceId, 80);
+      playVoice(NUMBER_CARDS[target - 1].voiceId, 420);
     },
     [maxRange]
   );
@@ -212,7 +212,7 @@ export function NumberGarden({ onComplete }: { onComplete: (stickerId: string) =
       quizTimerRef.current = window.setTimeout(() => {
         quizTimerRef.current = null;
         startNewQuiz(maxRange, quizTarget);
-      }, 1100);
+      }, 1950);
     } else {
       playBubblePop(240);
       setQuizMsg(`Itu ${picked}. Yuk cari yang isinya ${quizTarget}!`);
@@ -227,7 +227,15 @@ export function NumberGarden({ onComplete }: { onComplete: (stickerId: string) =
           <button
             type="button"
             className={`pill-btn touch-safe ${mode === 'count' ? 'is-active' : ''}`}
-            onClick={() => setMode('count')}
+            onClick={() => {
+              if (quizTimerRef.current !== null) {
+                window.clearTimeout(quizTimerRef.current);
+                quizTimerRef.current = null;
+              }
+              quizLockedRef.current = false;
+              stopVoice();
+              setMode('count');
+            }}
           >
             Hitung
           </button>
@@ -337,26 +345,35 @@ export function NumberGarden({ onComplete }: { onComplete: (stickerId: string) =
           </div>
         </>
       ) : (
-        <div className="number-play-card">
-          <h2 className="edu-prompt-title">{quizMsg}</h2>
-          <div className="num-quiz-grid">
-            {quizOptions.map((qty) => (
-              <motion.button
-                key={qty}
-                type="button"
-                className="num-quiz-option"
-                whileTap={{ scale: 0.94 }}
-                onClick={() => handleAnswerQuiz(qty)}
-              >
-                <div className="num-quiz-icons">
-                  {Array.from({ length: qty }).map((_, i) => (
-                    <MiniItemSvg key={i} type={NUMBER_CARDS[quizTarget - 1].type} active size={32} />
-                  ))}
-                </div>
-              </motion.button>
-            ))}
-          </div>
-        </div>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={`nq-${quizScore}-${quizTarget}`}
+            className="number-play-card"
+            initial={{ opacity: 0, y: 12, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.97 }}
+            transition={{ duration: 0.3, ease: 'easeOut' }}
+          >
+            <h2 className="edu-prompt-title">{quizMsg}</h2>
+            <div className="num-quiz-grid">
+              {quizOptions.map((qty) => (
+                <motion.button
+                  key={qty}
+                  type="button"
+                  className="num-quiz-option"
+                  whileTap={{ scale: 0.94 }}
+                  onClick={() => handleAnswerQuiz(qty)}
+                >
+                  <div className="num-quiz-icons">
+                    {Array.from({ length: qty }).map((_, i) => (
+                      <MiniItemSvg key={i} type={NUMBER_CARDS[quizTarget - 1].type} active size={32} />
+                    ))}
+                  </div>
+                </motion.button>
+              ))}
+            </div>
+          </motion.div>
+        </AnimatePresence>
       )}
     </section>
   );

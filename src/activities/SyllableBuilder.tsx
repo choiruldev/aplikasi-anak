@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { IconSpeaker, VisualStarMeter } from '../components/Art.tsx';
 import { playBubblePop, playSuccessChime, speakPhrase, stopVoice } from '../lib/audio.ts';
 import { fireConfetti, triggerHaptic } from '../lib/confetti.ts';
@@ -43,6 +43,7 @@ export function SyllableBuilder({
 
   const lockedRef = useRef(false);
   const timerRef = useRef<number | null>(null);
+  const promptTimerRef = useRef<number | null>(null);
 
   const word = SYLLABLE_WORDS[idx % SYLLABLE_WORDS.length];
 
@@ -63,13 +64,24 @@ export function SyllableBuilder({
   useEffect(() => {
     return () => {
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      if (promptTimerRef.current !== null) window.clearTimeout(promptTimerRef.current);
       stopVoice();
     };
   }, []);
 
   useEffect(() => {
-    speakPhrase(word.meaning);
-  }, [word.meaning]);
+    if (promptTimerRef.current !== null) window.clearTimeout(promptTimerRef.current);
+    promptTimerRef.current = window.setTimeout(() => {
+      promptTimerRef.current = null;
+      speakPhrase(word.meaning);
+    }, idx === 0 ? 180 : 440);
+    return () => {
+      if (promptTimerRef.current !== null) {
+        window.clearTimeout(promptTimerRef.current);
+        promptTimerRef.current = null;
+      }
+    };
+  }, [idx, word.meaning]);
 
   const pickSyllable = (part: string) => {
     if (lockedRef.current) return;
@@ -93,7 +105,7 @@ export function SyllableBuilder({
         setSelectedSecond(null);
         setFeedback('Pilih suku kata untuk melengkapi kata!');
         setIdx((p) => (p + 1) % SYLLABLE_WORDS.length);
-      }, 1050);
+      }, 2750);
     } else {
       playBubblePop(250);
       setFeedback(`Belum pas! Yuk coba suku kata lain untuk "${word.meaning}"!`);
@@ -115,47 +127,54 @@ export function SyllableBuilder({
         </button>
       </div>
 
-      {/* Illustrated picture clue above syllable slots */}
-      <motion.div
-        key={word.full}
-        initial={{ scale: 0.94, opacity: 0.7 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ type: 'spring', stiffness: 320, damping: 22 }}
-        className="syllable-clue-card"
-        style={{ backgroundColor: word.tint }}
-        onClick={() => speakPhrase(word.meaning)}
-      >
-        <span className="syllable-clue-emoji" aria-hidden="true">{word.emoji}</span>
-        <strong>{word.meaning}</strong>
-      </motion.div>
-
-      <div className="syllable-slots-row">
-        <div className="syllable-box is-filled">{word.first}</div>
-        <span className="syllable-plus">+</span>
-        <div className={`syllable-box ${selectedSecond === word.second ? 'is-ok' : ''}`}>
-          {selectedSecond ?? '?'}
-        </div>
-        <span className="syllable-plus">=</span>
-        <div className="syllable-word-result">
-          {selectedSecond === word.second ? word.full : '...'}
-        </div>
-      </div>
-
-      <p className="game-mini-status">{feedback}</p>
-
-      <div className="syllable-choices-row">
-        {choices.map((part) => (
-          <motion.button
-            key={part}
-            type="button"
-            className="syllable-pick-btn"
-            whileTap={{ scale: 0.92 }}
-            onClick={() => pickSyllable(part)}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={word.full}
+          initial={{ opacity: 0, y: 12, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -10, scale: 0.97 }}
+          transition={{ duration: 0.3, ease: 'easeOut' }}
+          style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'inherit' }}
+        >
+          {/* Illustrated picture clue above syllable slots */}
+          <div
+            className="syllable-clue-card"
+            style={{ backgroundColor: word.tint }}
+            onClick={() => speakPhrase(word.meaning)}
           >
-            {part}
-          </motion.button>
-        ))}
-      </div>
+            <span className="syllable-clue-emoji" aria-hidden="true">{word.emoji}</span>
+            <strong>{word.meaning}</strong>
+          </div>
+
+          <div className="syllable-slots-row">
+            <div className="syllable-box is-filled">{word.first}</div>
+            <span className="syllable-plus">+</span>
+            <div className={`syllable-box ${selectedSecond === word.second ? 'is-ok' : ''}`}>
+              {selectedSecond ?? '?'}
+            </div>
+            <span className="syllable-plus">=</span>
+            <div className="syllable-word-result">
+              {selectedSecond === word.second ? word.full : '...'}
+            </div>
+          </div>
+
+          <p className="game-mini-status">{feedback}</p>
+
+          <div className="syllable-choices-row">
+            {choices.map((part) => (
+              <motion.button
+                key={part}
+                type="button"
+                className="syllable-pick-btn"
+                whileTap={{ scale: 0.92 }}
+                onClick={() => pickSyllable(part)}
+              >
+                {part}
+              </motion.button>
+            ))}
+          </div>
+        </motion.div>
+      </AnimatePresence>
     </section>
   );
 }
