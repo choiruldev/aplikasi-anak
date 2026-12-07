@@ -3399,6 +3399,16 @@ textarea:focus-visible {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
 }
 
+html[data-theme='night'] .visual-star-meter {
+  background: rgba(32, 43, 38, 0.94);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+html[data-theme='night'] .sorter-svg,
+html[data-theme='night'] .puzzle-svg {
+  filter: brightness(0.86) saturate(0.95);
+}
+
 .star-token {
   font-size: 1.15rem;
   line-height: 1;
@@ -5885,7 +5895,27 @@ html[data-theme='night'] .spotlight-tile {
 }
 
 .baby-tool-wrap.is-dimmed-stage {
-  filter: brightness(0.72);
+  background: #121714;
+  color: #cdd8d1;
+  padding: 14px;
+  border-radius: 22px;
+  box-shadow: 0 0 0 100vmax rgba(8, 11, 9, 0.8);
+  transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.baby-tool-wrap.is-dimmed-stage .soother-option,
+.baby-tool-wrap.is-dimmed-stage .soother-timer-box,
+.baby-tool-wrap.is-dimmed-stage .soother-stereo-box,
+.baby-tool-wrap.is-dimmed-stage .soother-breath-btn,
+.baby-tool-wrap.is-dimmed-stage .soother-vol-row {
+  background: #1b2420;
+  border-color: #2f3d36;
+  color: #dbe6df;
+}
+
+.baby-tool-wrap.is-dimmed-stage .soother-option p,
+.baby-tool-wrap.is-dimmed-stage .eyebrow {
+  color: #93a79c;
 }
 
 .soother-stereo-box {
@@ -6791,9 +6821,35 @@ html[data-theme='night'] .spotlight-tile {
   gap: 8px;
   overflow-x: auto;
   max-width: 100%;
-  padding: 4px 2px 6px;
+  padding: 4px 20px 6px 2px;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 90%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 90%, transparent 100%);
+}
+
+.edu-cards-grid.is-three-col {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.math-fruit-emoji.is-crossed {
+  position: relative;
+  opacity: 0.48;
+  filter: grayscale(0.45);
+}
+
+.math-fruit-emoji.is-crossed::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 3.5px;
+  border-radius: 999px;
+  background: #d93848;
+  transform: translateY(-50%) rotate(-28deg);
+  pointer-events: none;
 }
 
 .game-chip-scroll::-webkit-scrollbar {

@@ -255,6 +255,7 @@ export function ColoringBook({ onComplete }: { onComplete: (stickerId: string) =
             className={`pill-btn touch-safe ${tab === 'book' ? 'is-active' : ''}`}
             onClick={() => {
               setTab('book');
+              setStatusLabel('Pilih warna lalu ketuk gambar!');
               setCurrentVoice('coloring-tab-book');
               playVoice('coloring-tab-book');
             }}
@@ -268,6 +269,7 @@ export function ColoringBook({ onComplete }: { onComplete: (stickerId: string) =
             className={`pill-btn touch-safe ${tab === 'music' ? 'is-active' : ''}`}
             onClick={() => {
               setTab('music');
+              setStatusLabel('Geser jarimu di kanvas untuk melukis dengan nada!');
               setCurrentVoice('coloring-tab-music');
               playVoice('coloring-tab-music');
             }}

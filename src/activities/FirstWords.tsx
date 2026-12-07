@@ -139,6 +139,11 @@ export function FirstWords({
       }, 1000);
     } else {
       playBubblePop(250);
+      setQuizMsg(
+        bilingual
+          ? `That's ${choice.enLabel}. Find ${quizTarget.enLabel}!`
+          : `Itu ${choice.idLabel}. Yuk cari ${quizTarget.idLabel}!`
+      );
       speakCard(quizTarget);
     }
   }
@@ -175,6 +180,7 @@ export function FirstWords({
         </div>
 
         <div className="game-top-tools">
+          <VisualStarMeter count={Math.min(5, tappedIds.length)} total={5} />
           <button
             type="button"
             className={`pill-btn touch-safe ${bilingual ? 'is-active' : ''}`}
@@ -213,9 +219,6 @@ export function FirstWords({
             {cat}
           </button>
         ))}
-        <div style={{ marginLeft: 'auto' }}>
-          <VisualStarMeter count={Math.min(5, tappedIds.length)} total={5} />
-        </div>
       </div>
 
       {mode === 'explore' ? (
@@ -237,7 +240,7 @@ export function FirstWords({
       ) : (
         <div className="habit-visual-stage">
           <h2 className="edu-prompt-title">{quizMsg}</h2>
-          <div className="edu-cards-grid">
+          <div className="edu-cards-grid is-three-col">
             {quizChoices.map((choice) => (
               <motion.button
                 key={choice.id}

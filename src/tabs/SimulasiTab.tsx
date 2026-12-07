@@ -43,6 +43,23 @@ function getMasteryBadge(plays: number): string {
   return 'Kenal';
 }
 
+const FILTER_SESSION_KEY = 'cilukba_sim_filter_v1';
+
+function readSavedFilters(): { onlyAgeMatch: boolean; onlyFavorites: boolean; pillarFilter: 'all' | StimulationPillar } {
+  try {
+    const raw = window.sessionStorage.getItem(FILTER_SESSION_KEY);
+    if (!raw) return { onlyAgeMatch: true, onlyFavorites: false, pillarFilter: 'all' };
+    const parsed = JSON.parse(raw) as Partial<{ onlyAgeMatch: boolean; onlyFavorites: boolean; pillarFilter: 'all' | StimulationPillar }>;
+    return {
+      onlyAgeMatch: typeof parsed.onlyAgeMatch === 'boolean' ? parsed.onlyAgeMatch : true,
+      onlyFavorites: typeof parsed.onlyFavorites === 'boolean' ? parsed.onlyFavorites : false,
+      pillarFilter: parsed.pillarFilter ?? 'all'
+    };
+  } catch {
+    return { onlyAgeMatch: true, onlyFavorites: false, pillarFilter: 'all' };
+  }
+}
+
 export function SimulasiTab({
   activeBand,
   isGameTimeUp,
@@ -54,9 +71,18 @@ export function SimulasiTab({
   onLaunchSimulation,
   onOpenTimeLimitReset
 }: Props): JSX.Element {
-  const [onlyAgeMatch, setOnlyAgeMatch] = useState(true);
-  const [onlyFavorites, setOnlyFavorites] = useState(false);
-  const [pillarFilter, setPillarFilter] = useState<'all' | StimulationPillar>('all');
+  const initialFilters = readSavedFilters();
+  const [onlyAgeMatch, setOnlyAgeMatch] = useState(initialFilters.onlyAgeMatch);
+  const [onlyFavorites, setOnlyFavorites] = useState(initialFilters.onlyFavorites);
+  const [pillarFilter, setPillarFilter] = useState<'all' | StimulationPillar>(initialFilters.pillarFilter);
+
+  const persistFilters = (next: { onlyAgeMatch: boolean; onlyFavorites: boolean; pillarFilter: 'all' | StimulationPillar }) => {
+    try {
+      window.sessionStorage.setItem(FILTER_SESSION_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota / private mode
+    }
+  };
 
   const phaseMeta = AGE_PHASES.find((p) => p.id === activeBand);
   const ageRecommended = SIMULATION_MODULES.filter((m) => m.ageBands.includes(activeBand)).slice(0, 3);
@@ -98,14 +124,22 @@ export function SimulasiTab({
           <button
             type="button"
             className={`pill-btn small ${onlyAgeMatch ? 'is-active' : ''}`}
-            onClick={() => setOnlyAgeMatch((v) => !v)}
+            onClick={() => {
+              const nextVal = !onlyAgeMatch;
+              setOnlyAgeMatch(nextVal);
+              persistFilters({ onlyAgeMatch: nextVal, onlyFavorites, pillarFilter });
+            }}
           >
             {onlyAgeMatch ? `Usia ${phaseMeta?.shortLabel}` : 'Semua Usia'}
           </button>
           <button
             type="button"
             className={`pill-btn small ${onlyFavorites ? 'is-active' : ''}`}
-            onClick={() => setOnlyFavorites((v) => !v)}
+            onClick={() => {
+              const nextVal = !onlyFavorites;
+              setOnlyFavorites(nextVal);
+              persistFilters({ onlyAgeMatch, onlyFavorites: nextVal, pillarFilter });
+            }}
           >
             <HeartIcon size={13} filled={onlyFavorites} /> Favorit ({favoriteModules.length})
           </button>
@@ -119,7 +153,10 @@ export function SimulasiTab({
               role="tab"
               aria-selected={pillarFilter === f.id}
               className={`pill-btn small ${pillarFilter === f.id ? 'is-active' : ''}`}
-              onClick={() => setPillarFilter(f.id)}
+              onClick={() => {
+                setPillarFilter(f.id);
+                persistFilters({ onlyAgeMatch, onlyFavorites, pillarFilter: f.id });
+              }}
             >
               {f.id !== 'all' && <PillarIcon pillar={f.id} size={13} />}
               {f.label}

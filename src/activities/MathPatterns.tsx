@@ -32,6 +32,13 @@ const ITEM_EMOJI: Record<'apple' | 'star' | 'duck' | 'berry', string> = {
   berry: '🍓'
 };
 
+const TOKEN_LABEL: Record<PatternToken, string> = {
+  circle: 'Lingkaran',
+  square: 'Persegi',
+  triangle: 'Segitiga',
+  star: 'Bintang'
+};
+
 export function MathPatterns({
   onComplete
 }: {
@@ -211,6 +218,7 @@ export function MathPatterns({
             className="syllable-pick-btn"
             whileTap={{ scale: 0.92 }}
             onClick={() => handlePick(opt)}
+            aria-label={mode === 'pattern' ? TOKEN_LABEL[opt as PatternToken] ?? opt : `Jawaban ${opt}`}
           >
             {mode === 'pattern' ? <TokenShapeSvg token={opt as PatternToken} size={38} /> : opt}
           </motion.button>

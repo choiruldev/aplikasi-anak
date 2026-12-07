@@ -214,8 +214,14 @@ export function BodyEmotions({
               animate={activePart === 'telinga' ? { rotate: [0, -8, 8, -4, 0] } : { rotate: 0 }}
               transition={{ duration: 0.45 }}
               style={{ ...SVG_PIVOT, cursor: 'pointer' }}
+              role="button"
+              tabIndex={0}
+              aria-label="Telinga"
               onClick={() => tapBodyPart('telinga')}
+              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && tapBodyPart('telinga')}
             >
+              <circle cx="78" cy="84" r="22" fill="transparent" />
+              <circle cx="202" cy="84" r="22" fill="transparent" />
               <circle cx="78" cy="84" r="16" fill={activePart === 'telinga' ? '#F7B731' : '#FBD3B6'} stroke="#182421" strokeWidth="3" />
               <circle cx="202" cy="84" r="16" fill={activePart === 'telinga' ? '#F7B731' : '#FBD3B6'} stroke="#182421" strokeWidth="3" />
             </motion.g>
@@ -229,8 +235,14 @@ export function BodyEmotions({
               animate={activePart === 'mata' ? { scaleY: [1, 0.15, 1, 0.2, 1] } : { scaleY: 1 }}
               transition={{ duration: 0.5 }}
               style={{ ...SVG_PIVOT, cursor: 'pointer' }}
+              role="button"
+              tabIndex={0}
+              aria-label="Mata"
               onClick={() => tapBodyPart('mata')}
+              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && tapBodyPart('mata')}
             >
+              <circle cx="118" cy="80" r="19" fill="transparent" />
+              <circle cx="162" cy="80" r="19" fill="transparent" />
               <circle cx="118" cy="80" r="14" fill={activePart === 'mata' ? '#FFF2B2' : '#FFFFFF'} stroke="#182421" strokeWidth="3" />
               <circle cx="162" cy="80" r="14" fill={activePart === 'mata' ? '#FFF2B2' : '#FFFFFF'} stroke="#182421" strokeWidth="3" />
               <circle cx="118" cy="80" r="5" fill="#182421" />
@@ -238,40 +250,53 @@ export function BodyEmotions({
               <circle cx="116" cy="78" r="1.8" fill="#FFFFFF" />
               <circle cx="160" cy="78" r="1.8" fill="#FFFFFF" />
             </motion.g>
-            {/* Nose (boop bounce on tap) */}
-            <motion.circle
+            {/* Nose (boop bounce on tap with generous invisible hitbox) */}
+            <motion.g
               key={activePart === 'hidung' ? `nose-${partPulseKey}` : 'nose'}
-              cx="140"
-              cy="96"
-              r="9"
-              fill={activePart === 'hidung' ? '#F7B731' : '#F2A384'}
-              stroke="#182421"
-              strokeWidth="2.5"
               animate={activePart === 'hidung' ? { scale: [1, 1.38, 0.92, 1] } : { scale: 1 }}
               transition={{ duration: 0.4 }}
               style={{ ...SVG_PIVOT, cursor: 'pointer' }}
+              role="button"
+              tabIndex={0}
+              aria-label="Hidung"
               onClick={() => tapBodyPart('hidung')}
-            />
-            {/* Mouth (happy smile pop on tap) */}
-            <motion.path
+              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && tapBodyPart('hidung')}
+            >
+              <circle cx="140" cy="96" r="16" fill="transparent" />
+              <circle cx="140" cy="96" r="9" fill={activePart === 'hidung' ? '#F7B731' : '#F2A384'} stroke="#182421" strokeWidth="2.5" />
+            </motion.g>
+            {/* Mouth (happy smile pop on tap with wide toddler-friendly hitbox) */}
+            <motion.g
               key={activePart === 'mulut' ? `mouth-${partPulseKey}` : 'mouth'}
-              d="M122 114C130 126 150 126 158 114"
-              stroke={activePart === 'mulut' ? '#D8435E' : '#182421'}
-              strokeWidth="6"
-              strokeLinecap="round"
-              fill="none"
               animate={activePart === 'mulut' ? { scale: [1, 1.28, 1] } : { scale: 1 }}
               transition={{ duration: 0.42 }}
               style={{ ...SVG_PIVOT, cursor: 'pointer' }}
+              role="button"
+              tabIndex={0}
+              aria-label="Mulut"
               onClick={() => tapBodyPart('mulut')}
-            />
+              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && tapBodyPart('mulut')}
+            >
+              <rect x="112" y="106" width="56" height="28" rx="14" fill="transparent" />
+              <path
+                d="M122 114C130 126 150 126 158 114"
+                stroke={activePart === 'mulut' ? '#D8435E' : '#182421'}
+                strokeWidth="6"
+                strokeLinecap="round"
+                fill="none"
+              />
+            </motion.g>
             {/* Hands (cheerful wave on tap) */}
             <motion.g
               key={activePart === 'tangan' ? `hand-${partPulseKey}` : 'hand'}
               animate={activePart === 'tangan' ? { rotate: [0, -14, 14, -8, 0] } : { rotate: 0 }}
               transition={{ duration: 0.55 }}
               style={{ ...SVG_PIVOT, cursor: 'pointer' }}
+              role="button"
+              tabIndex={0}
+              aria-label="Tangan"
               onClick={() => tapBodyPart('tangan')}
+              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && tapBodyPart('tangan')}
             >
               <rect x="46" y="146" width="52" height="26" rx="13" fill={activePart === 'tangan' ? '#F7B731' : '#FBD3B6'} stroke="#182421" strokeWidth="3" />
               <rect x="182" y="146" width="52" height="26" rx="13" fill={activePart === 'tangan' ? '#F7B731' : '#FBD3B6'} stroke="#182421" strokeWidth="3" />
@@ -282,7 +307,11 @@ export function BodyEmotions({
               animate={activePart === 'kaki' ? { y: [0, -10, 0, -6, 0] } : { y: 0 }}
               transition={{ duration: 0.5 }}
               style={{ ...SVG_PIVOT, cursor: 'pointer' }}
+              role="button"
+              tabIndex={0}
+              aria-label="Kaki"
               onClick={() => tapBodyPart('kaki')}
+              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && tapBodyPart('kaki')}
             >
               <rect x="102" y="206" width="30" height="52" rx="14" fill={activePart === 'kaki' ? '#F7B731' : '#E07A18'} stroke="#182421" strokeWidth="3" />
               <rect x="148" y="206" width="30" height="52" rx="14" fill={activePart === 'kaki' ? '#F7B731' : '#E07A18'} stroke="#182421" strokeWidth="3" />

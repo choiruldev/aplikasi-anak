@@ -67,6 +67,7 @@ export function ColorGarden({
   const [findIdx, setFindIdx] = useState(0);
   const [findChoices, setFindChoices] = useState<ToddlerColorItem[]>(() => buildFindChoices(0));
   const [findScore, setFindScore] = useState(0);
+  const [findFeedback, setFindFeedback] = useState<string | null>(null);
   const [mixIdx, setMixIdx] = useState(0);
   const [mixRevealed, setMixRevealed] = useState(false);
   const [mixStep, setMixStep] = useState<{ a: boolean; b: boolean }>({ a: false, b: false });
@@ -133,11 +134,13 @@ export function ColorGarden({
       fireConfetti({ count: 24 });
       const next = findScore + 1;
       setFindScore(next);
+      setFindFeedback(`Betul! ${picked.itemTitle} warna ${targetFind.name.toLowerCase()}!`);
       rewardIfNeeded(next + 1);
       const nextIdx = (findIdx + 1) % TODDLER_COLORS.length;
       findTimerRef.current = window.setTimeout(() => {
         findTimerRef.current = null;
         findLockedRef.current = false;
+        setFindFeedback(null);
         setFindIdx(nextIdx);
         setFindChoices(buildFindChoices(nextIdx));
         // Automatically speak the NEW target color so pre-reading toddlers know what to find!
@@ -145,6 +148,7 @@ export function ColorGarden({
       }, 850);
     } else {
       playBubblePop(240);
+      setFindFeedback(`Itu warna ${picked.name.toLowerCase()}. Yuk cari ${targetFind.name}!`);
       playVoice(targetFind.voiceId);
     }
   }
@@ -275,7 +279,8 @@ export function ColorGarden({
           <h2 className="edu-prompt-title">
             Ketuk benda warna <span style={{ color: targetFind.hex }}>{targetFind.name}</span>!
           </h2>
-          <div className="edu-cards-grid">
+          {findFeedback && <p className="game-mini-status">{findFeedback}</p>}
+          <div className="edu-cards-grid is-three-col">
             {findChoices.map((c) => (
               <motion.button
                 key={c.id}

@@ -493,11 +493,12 @@ export function App(): JSX.Element {
 
   const toasterEl = (
     <Toaster
-      position="top-center"
+      position="bottom-center"
+      offset={76}
       theme={settings.nightMode ? 'dark' : 'light'}
       richColors
       closeButton
-      duration={3000}
+      duration={2800}
       toastOptions={{
         style: {
           borderRadius: '18px',

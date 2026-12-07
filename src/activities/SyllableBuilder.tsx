@@ -37,6 +37,7 @@ export function SyllableBuilder({
 }): JSX.Element {
   const [idx, setIdx] = useState(0);
   const [selectedSecond, setSelectedSecond] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState('Pilih suku kata untuk melengkapi kata!');
   const [score, setScore] = useState(0);
   const [rewarded, setRewarded] = useState(false);
 
@@ -77,6 +78,7 @@ export function SyllableBuilder({
       lockedRef.current = true;
       triggerHaptic('success');
       playSuccessChime();
+      setFeedback(`Hebat! ${word.first} + ${word.second} = ${word.meaning}!`);
       speakPhrase(`${word.first}. ${word.second}. ${word.meaning}!`);
       const next = score + 1;
       setScore(next);
@@ -89,10 +91,12 @@ export function SyllableBuilder({
         timerRef.current = null;
         lockedRef.current = false;
         setSelectedSecond(null);
+        setFeedback('Pilih suku kata untuk melengkapi kata!');
         setIdx((p) => (p + 1) % SYLLABLE_WORDS.length);
       }, 1050);
     } else {
       playBubblePop(250);
+      setFeedback(`Belum pas! Yuk coba suku kata lain untuk "${word.meaning}"!`);
       speakPhrase(part);
     }
   };
@@ -136,6 +140,8 @@ export function SyllableBuilder({
           {selectedSecond === word.second ? word.full : '...'}
         </div>
       </div>
+
+      <p className="game-mini-status">{feedback}</p>
 
       <div className="syllable-choices-row">
         {choices.map((part) => (

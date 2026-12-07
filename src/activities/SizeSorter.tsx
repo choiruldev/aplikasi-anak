@@ -241,8 +241,13 @@ export function SizeSorter({
               aria-selected={level === 'compare'}
               className={`pill-btn touch-safe ${level === 'compare' ? 'is-active' : ''}`}
               onClick={() => {
+                if (timerRef.current !== null) {
+                  window.clearTimeout(timerRef.current);
+                  timerRef.current = null;
+                }
                 lockedRef.current = false;
                 setLevel('compare');
+                setFeedback('Pilih yang ukurannya cocok!');
               }}
             >
               Bandingkan
@@ -253,10 +258,15 @@ export function SizeSorter({
               aria-selected={level === 'order'}
               className={`pill-btn touch-safe ${level === 'order' ? 'is-active' : ''}`}
               onClick={() => {
+                if (timerRef.current !== null) {
+                  window.clearTimeout(timerRef.current);
+                  timerRef.current = null;
+                }
                 lockedRef.current = false;
                 setLevel('order');
                 setPickedOrder([]);
                 setScrambledOrder(shuffleOrderItems());
+                setFeedback('Ketuk dari paling KECIL ke BESAR!');
               }}
             >
               Urutkan 3
