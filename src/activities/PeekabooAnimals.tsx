@@ -358,14 +358,15 @@ export function PeekabooAnimals({
     // 1. Authentic recorded animal sound shines immediately
     playRealAnimalSfx(animal.id);
 
-    // 2. Follow smoothly with warm human voice naming the animal
+    // 2. Follow smoothly with warm human voice right after 1.0s animal SFX finishes (0 overlap!)
     if (animal.voiceId) {
-      playVoice(animal.voiceId, 720);
+      playVoice(animal.voiceId, 1020);
     } else {
       const prefix = sayCilukba ? 'Cilukbaa! ' : '';
+      const delayMs = animal.id === 'bunny' || animal.id === 'chick' ? 520 : 1020;
       scheduleTimer(() => {
         speakPhrase(`${prefix}${animal.soundWord} Ini ${animal.name}!`);
-      }, 720);
+      }, delayMs);
     }
   }
 

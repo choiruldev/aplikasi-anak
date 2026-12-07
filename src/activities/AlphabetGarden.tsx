@@ -56,7 +56,7 @@ const ALPHABET_LIST: AlphabetItem[] = [
 const LETTER_ANIMAL_SFX: Record<string, string> = {
   B: 'duck',
   D: 'sheep',
-  E: 'bird',
+  E: 'eagle',
   G: 'elephant',
   H: 'lion',
   K: 'cat',
@@ -129,7 +129,7 @@ export function AlphabetGarden({ onComplete }: { onComplete: (stickerId: string)
     const sfxId = LETTER_ANIMAL_SFX[item.letter];
     if (sfxId) {
       playRealAnimalSfx(sfxId);
-      playVoice(item.voiceId, 680);
+      playVoice(item.voiceId, 1020);
     } else {
       playVoice(item.voiceId, 80);
     }

@@ -1,19 +1,16 @@
 #!/usr/bin/env python3
 """
-Auto-split free-tier ElevenLabs Web App MP3 exports (using native Indonesian voices
-like Putri Maharani / Honeypie / Velora) into individual normalized Cilukba voice clips
-covering ALL 21 games (~5,500 chars total — 100% fits inside 1 FREE 10,000-char quota!).
+Auto-split ElevenLabs Eleven v3 Web App MP3 exports (Putri Maharani ID + Native EN)
+into individual normalized Cilukba voice clips covering ALL 21 games (~7,050 chars total,
+100% fits inside the remaining ~9,300 free character quota!).
 
 Usage:
-  1. Print copy-paste text for any pack:
+  1. Inspect all packs & exact character counts:
        python3 scripts/split_elevenlabs_batch.py --list
-       python3 scripts/split_elevenlabs_batch.py --print cilukba
-
-  2. Generate & download MP3 from https://elevenlabs.io/app/speech-synthesis/text-to-speech
-     (Voice: Putri Maharani or Honeypie, Model: Eleven Multilingual v2).
-
-  3. Split downloaded MP3 automatically into public/voices/*.mp3:
-       python3 scripts/split_elevenlabs_batch.py --pack cilukba --input ~/Downloads/ElevenLabs_*.mp3
+  2. Print copy-paste text for a pack (uses Eleven v3 [long pause] separators):
+       python3 scripts/split_elevenlabs_batch.py --print pack1_colors_balloon
+  3. Auto-split & normalize downloaded MP3 into public/voices/*.mp3:
+       python3 scripts/split_elevenlabs_batch.py --pack pack1_colors_balloon --input ~/Downloads/ElevenLabs_*.mp3
 """
 
 import argparse
@@ -26,163 +23,246 @@ from typing import Dict, List, Tuple
 ROOT_DIR = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT_DIR / "public" / "voices"
 
-# Format: pack_name -> list of (primary_clip_id, spoken_text, alias_clip_ids)
-PACKS: Dict[str, List[Tuple[str, str, List[str]]]] = {
+# Format: pack_name -> list of (clip_id, spoken_text)
+PACKS: Dict[str, List[Tuple[str, str]]] = {
     "cilukba": [
-        ("phrase-peek-ciluk", "[whispers] Ciluuuk...", []),
-        ("animal-cat", "[excited][laughs] Baaa! Wah, ini kucing!", []),
-        ("animal-duck", "[excited][giggles] Baaa! Ini bebek lucu!", []),
-        ("animal-cow", "[excited] Baaa! Wah, ada sapi!", []),
-        ("animal-frog", "[playful][giggles] Baaa! Ini katak melompat!", []),
-        ("animal-elephant", "[gasp][excited] Baaa! Wah, gajah besar!", []),
-        ("animal-bird", "[cheerfully] Baaa! Ini burung kecil!", []),
-        ("phrase-peek-ba-bunny", "[giggles] Baaa! Ini kelinci imut!", ["phrase-peek-bunny"]),
-        ("phrase-peek-ba-lion", "[gasp][playful] Baaa! Waaah, ini singa!", ["phrase-peek-lion"]),
-        ("phrase-peek-ba-sheep", "[warmly] Baaa! Ini domba lembut!", ["phrase-peek-sheep"]),
-        ("phrase-peek-ba-chick", "[excited][giggles] Baaa! Ini anak ayam!", ["phrase-peek-chick"]),
-        ("phrase-peek-giggle", "[giggles] Hihi, geli ya!", []),
-        ("phrase-peek-decoy", "[curiously] Loh, kosong! Cari lagi yuk!", []),
-        ("phrase-peek-guess-ok", "[excited][laughs] Horeee! Betul sekali, kamu pintar!", []),
+        ("phrase-peek-ciluk", "[whispers] Ciluuuk..."),
+        ("animal-cat", "[excited][laughs] Baaa! Wah, ini kucing!"),
+        ("animal-duck", "[excited][giggles] Baaa! Ini bebek lucu!"),
+        ("animal-cow", "[excited] Baaa! Wah, ada sapi!"),
+        ("animal-frog", "[playful][giggles] Baaa! Ini katak melompat!"),
+        ("animal-elephant", "[gasp][excited] Baaa! Wah, gajah besar!"),
+        ("animal-bird", "[cheerfully] Baaa! Ini burung kecil!"),
+        ("phrase-peek-ba-bunny", "[giggles] Baaa! Ini kelinci imut!"),
+        ("phrase-peek-ba-lion", "[gasp][playful] Baaa! Waaah, ini singa!"),
+        ("phrase-peek-ba-sheep", "[warmly] Baaa! Ini domba lembut!"),
+        ("phrase-peek-ba-chick", "[excited][giggles] Baaa! Ini anak ayam!"),
+        ("phrase-peek-giggle", "[giggles] Hihi, geli ya!"),
+        ("phrase-peek-decoy", "[playful] Hihi, bukan di sini! Cari lagi yuk!"),
+        ("phrase-peek-guess-ok", "[excited][laughs] Horeee! Betul sekali, kamu pintar!"),
     ],
-    "colors_numbers": [
-        ("color-toddler-intro", "Ayo main warna!", ["coloring-intro"]),
-        ("color-toddler-merah", "Merah!", ["color-palette-merah"]),
-        ("color-toddler-kuning", "Kuning!", ["color-palette-kuning"]),
-        ("color-toddler-hijau", "Hijau!", ["color-palette-hijau"]),
-        ("color-toddler-biru", "Biru!", ["color-palette-biru"]),
-        ("color-toddler-jingga", "Jingga!", ["color-palette-jingga"]),
-        ("color-toddler-ungu", "Ungu!", ["color-palette-ungu"]),
-        ("color-palette-pink", "Merah muda!", []),
-        ("color-palette-cokelat", "Cokelat!", []),
-        ("phrase-mix-jingga", "Merah ditambah kuning jadi jingga!", []),
-        ("phrase-mix-hijau", "Biru ditambah kuning jadi hijau!", []),
-        ("phrase-mix-ungu", "Merah ditambah biru jadi ungu!", []),
-        ("color-toddler-done", "Hore! Pintar sekali!", ["coloring-done", "shapes-done", "puzzle-done", "balloon-done", "trace-done", "motor-done"]),
-        ("numbers-intro", "Yuk kita berhitung satu sampai sepuluh!", []),
-        ("count-1", "Satu!", ["number-1", "phrase-math-1"]),
-        ("count-2", "Dua!", ["number-2", "phrase-math-2"]),
-        ("count-3", "Tiga!", ["number-3", "phrase-math-3"]),
-        ("count-4", "Empat!", ["number-4", "phrase-math-4"]),
-        ("count-5", "Lima!", ["number-5", "phrase-math-5"]),
-        ("count-6", "Enam!", ["number-6", "phrase-math-6"]),
-        ("count-7", "Tujuh!", ["number-7", "phrase-math-7"]),
-        ("count-8", "Delapan!", ["number-8", "phrase-math-8"]),
-        ("count-9", "Sembilan!", ["number-9", "phrase-math-9"]),
-        ("count-10", "Sepuluh!", ["number-10", "phrase-math-10"]),
-        ("numbers-done", "Hore! Kamu sudah pintar berhitung!", []),
+    "pack1_colors_balloon": [
+        ("color-toddler-intro", "[cheerfully] Ayo main warna!"),
+        ("color-toddler-merah", "Merah!"),
+        ("color-toddler-kuning", "Kuning!"),
+        ("color-toddler-hijau", "Hijau!"),
+        ("color-toddler-biru", "Biru!"),
+        ("color-toddler-jingga", "Jingga!"),
+        ("color-toddler-ungu", "Ungu!"),
+        ("color-palette-pink", "Merah muda!"),
+        ("color-palette-cokelat", "Cokelat!"),
+        ("phrase-mix-jingga", "[excited] Merah dan kuning jadi jingga!"),
+        ("phrase-mix-hijau", "[excited] Biru dan kuning jadi hijau!"),
+        ("phrase-mix-ungu", "[excited] Merah dan biru jadi ungu!"),
+        ("coloring-tab-book", "[cheerfully] Pilih warna, lalu ketuk gambarnya ya!"),
+        ("coloring-tab-music", "[playful] Geser jarimu di kanvas, dengar musiknya!"),
+        ("balloon-intro", "[cheerfully] Yuk tangkap balon warna-warninya!"),
+        ("balloon-camera-on", "[excited] Kamera aktif! Gerakkan tanganmu ya!"),
+        ("balloon-touch-mode", "[cheerfully] Main sentuh balon dengan jarimu ya!"),
+        ("phrase-balloon-merah", "[excited] Tangkap balon warna merah!"),
+        ("phrase-balloon-kuning", "[excited] Tangkap balon warna kuning!"),
+        ("phrase-balloon-hijau", "[excited] Tangkap balon warna hijau!"),
+        ("phrase-balloon-biru", "[excited] Tangkap balon warna biru!"),
+        ("color-toddler-done", "[excited][laughs] Horeee! Kamu pintar sekali!"),
+        ("shapes-done", "[excited] Yeaaay! Selesai dengan hebat!"),
+        ("trace-clear", "[warmly] Yuk coba lagi pelan-pelan!"),
     ],
-    "alphabet": [
-        ("alphabet-intro", "Yuk kita mengenal huruf A sampai Z!", []),
-        ("letter-a", "A, apel!", []),
-        ("letter-b", "B, bebek!", []),
-        ("letter-c", "C, ceri!", []),
-        ("letter-d", "D, domba!", []),
-        ("letter-e", "E, elang!", []),
-        ("letter-f", "F, flamingo!", []),
-        ("letter-g", "G, gajah!", []),
-        ("letter-h", "H, harimau!", []),
-        ("letter-i", "I, ikan!", []),
-        ("letter-j", "J, jerapah!", []),
-        ("letter-k", "K, kucing!", []),
-        ("letter-l", "L, lebah!", []),
-        ("letter-m", "M, monyet!", []),
-        ("letter-n", "N, nanas!", []),
-        ("letter-o", "O, orangutan!", []),
-        ("letter-p", "P, paus!", []),
-        ("letter-q", "Q, qori!", []),
-        ("letter-r", "R, rusa!", []),
-        ("letter-s", "S, sapi!", []),
-        ("letter-t", "T, tomat!", []),
-        ("letter-u", "U, unta!", []),
-        ("letter-v", "V, vas!", []),
-        ("letter-w", "W, wortel!", []),
-        ("letter-x", "X, xilofon!", []),
-        ("letter-y", "Y, yoyo!", []),
-        ("letter-z", "Z, zebra!", []),
-        ("alphabet-done", "Hore! Kamu sudah mengenal semua huruf!", []),
+    "pack2_numbers_music": [
+        ("numbers-intro", "[cheerfully] Yuk kita berhitung bersama!"),
+        ("count-1", "Satu!"),
+        ("count-2", "Dua!"),
+        ("count-3", "Tiga!"),
+        ("count-4", "Empat!"),
+        ("count-5", "Lima!"),
+        ("count-6", "Enam!"),
+        ("count-7", "Tujuh!"),
+        ("count-8", "Delapan!"),
+        ("count-9", "Sembilan!"),
+        ("count-10", "[excited] Sepuluh!"),
+        ("numbers-done", "[excited][laughs] Horeee! Kamu jago berhitung!"),
+        ("phrase-math-pattern", "[excited] Betul sekali! Polanya tepat!"),
+        ("sensory-xylo-tab", "[cheerfully] Ketuk bilah nada warna-warninya!"),
+        ("note-do", "Do!"),
+        ("note-re", "Re!"),
+        ("note-mi", "Mi!"),
+        ("note-fa", "Fa!"),
+        ("note-sol", "Sol!"),
+        ("note-la", "La!"),
+        ("note-si", "Si!"),
+        ("note-do-high", "Do tinggi!"),
+        ("phrase-peek-decoy", "[playful] Hihi, bukan di sini! Cari lagi yuk!"),
     ],
-    "words_body": [
-        ("phrase-fw-id-apel", "Apel!", []),
-        ("phrase-fw-id-pisang", "Pisang!", []),
-        ("phrase-fw-id-jeruk", "Jeruk!", []),
-        ("phrase-fw-id-semangka", "Semangka!", []),
-        ("phrase-fw-id-anggur", "Anggur!", []),
-        ("phrase-fw-id-stroberi", "Stroberi!", []),
-        ("phrase-fw-id-bola", "Bola!", []),
-        ("phrase-fw-id-buku", "Buku!", []),
-        ("phrase-fw-id-gelas", "Gelas!", []),
-        ("phrase-fw-id-sendok", "Sendok!", []),
-        ("phrase-fw-id-bantal", "Bantal!", []),
-        ("phrase-fw-id-sepatu", "Sepatu!", []),
-        ("phrase-fw-id-mobil", "Mobil!", []),
-        ("phrase-fw-id-sepeda", "Sepeda!", []),
-        ("phrase-fw-id-bus", "Bus!", ["phrase-fw-en-bus"]),
-        ("phrase-fw-id-kereta", "Kereta!", []),
-        ("phrase-fw-id-pesawat", "Pesawat!", []),
-        ("phrase-fw-id-kapal", "Kapal!", []),
-        ("phrase-body-mata", "Mata! Untuk melihat dunia.", []),
-        ("phrase-body-telinga", "Telinga! Untuk mendengar musik.", []),
-        ("phrase-body-hidung", "Hidung! Untuk mencium bunga.", []),
-        ("phrase-body-mulut", "Mulut! Untuk tersenyum dan bicara.", []),
-        ("phrase-body-tangan", "Tangan! Untuk melambai dan memeluk.", []),
-        ("phrase-body-kaki", "Kaki! Untuk berjalan dan melompat.", []),
-        ("phrase-emo-senang", "Betul, senang!", []),
-        ("phrase-emo-sedih", "Betul, sedih!", []),
-        ("phrase-emo-tenang", "Betul, tenang!", []),
-        ("phrase-emo-kesal", "Betul, kesal!", []),
-        ("phrase-size-besar", "Betul, besar!", []),
-        ("phrase-size-kecil", "Betul, kecil!", []),
-        ("phrase-habit-box", "Masuk kotak!", []),
-        ("phrase-habit-handwash", "Hore! Tangan bersih berkilau!", []),
-        ("phrase-habit-brush", "Hebat! Gigi putih bersih!", []),
-        ("phrase-habit-tidy", "Pintar! Semua mainan sudah rapi!", []),
+    "pack3_alphabet": [
+        ("alphabet-intro", "[cheerfully] Yuk kita mengenal huruf A sampai Z!"),
+        ("letter-a", "A, apel!"),
+        ("letter-b", "B, bebek!"),
+        ("letter-c", "C, ceri!"),
+        ("letter-d", "D, domba!"),
+        ("letter-e", "E, elang!"),
+        ("letter-f", "F, flamingo!"),
+        ("letter-g", "G, gajah!"),
+        ("letter-h", "H, harimau!"),
+        ("letter-i", "I, ikan!"),
+        ("letter-j", "J, jerapah!"),
+        ("letter-k", "K, kucing!"),
+        ("letter-l", "L, lebah!"),
+        ("letter-m", "M, monyet!"),
+        ("letter-n", "N, nanas!"),
+        ("letter-o", "O, orangutan!"),
+        ("letter-p", "P, paus!"),
+        ("letter-q", "Q, qori!"),
+        ("letter-r", "R, rusa!"),
+        ("letter-s", "S, sapi!"),
+        ("letter-t", "T, tomat!"),
+        ("letter-u", "U, unta!"),
+        ("letter-v", "V, vas!"),
+        ("letter-w", "W, wortel!"),
+        ("letter-x", "X, xilofon!"),
+        ("letter-y", "Y, yoyo!"),
+        ("letter-z", "Z, zebra!"),
+        ("alphabet-done", "[excited][laughs] Horeee! Kamu sudah kenal huruf-hurufnya!"),
     ],
-    "games_all": [
-        # Shape Sorter
-        ("shapes-intro", "Yuk cocokkan bentuk ke tempatnya!", ["shapes-new-board"]),
-        ("shape-ok-circle", "Lingkaran!", ["shape-hint-circle"]),
-        ("shape-ok-square", "Kotak persegi!", ["shape-hint-square"]),
-        ("shape-ok-triangle", "Segitiga!", ["shape-hint-triangle"]),
-        ("shape-ok-star", "Bintang!", ["shape-hint-star"]),
-        ("shape-ok-diamond", "Belah ketupat!", ["shape-hint-diamond"]),
-        ("shape-ok-heart", "Bentuk hati!", ["shape-hint-heart"]),
-        # Puzzle, Coloring, Balloon & Math
-        ("puzzle-intro", "Yuk pasang kepingan puzzle ini!", ["puzzle-new"]),
-        ("puzzle-snap", "Pas banget! Pintar!", []),
-        ("coloring-tab-book", "Pilih warna, lalu ketuk gambarnya ya!", []),
-        ("coloring-tab-music", "Gerakkan jarimu dan dengar musiknya!", ["sensory-xylo-tab"]),
-        ("balloon-intro", "Yuk sentuh balon warna-warninya!", ["balloon-touch-mode", "balloon-camera-on"]),
-        ("phrase-balloon-merah", "Tangkap balon warna merah!", []),
-        ("phrase-balloon-kuning", "Tangkap balon warna kuning!", []),
-        ("phrase-balloon-hijau", "Tangkap balon warna hijau!", []),
-        ("phrase-balloon-biru", "Tangkap balon warna biru!", []),
-        ("phrase-math-pattern", "Pola tepat! Hebat!", []),
-        # Tracing
-        ("trace-line", "Tarik garis lurus dari atas ke bawah ya!", ["trace-I", "trace-1"]),
-        ("trace-zigzag", "Ikuti garis zig-zag naik turun!", []),
-        ("trace-circle", "Putar jarimu melingkar bulat!", ["trace-A", "trace-U", "trace-2", "trace-3"]),
-        ("trace-clear", "Yuk coba lagi!", []),
-        # Gross Motor
-        ("motor-bunny", "Lompat-lompat seperti kelinci! Hop, hop!", []),
-        ("motor-plane", "Bentangkan tanganmu seperti pesawat!", []),
-        ("motor-stomp", "Hentakkan kakimu seperti gajah!", []),
-        ("motor-reach", "Jinjit dan raih bintang di langit!", []),
-        ("motor-freeze", "Patung musik! Diam jangan bergerak ya!", ["motor-freeze-now"]),
-        ("motor-start-balance", "Berdiri tegap dan seimbangkan badanmu!", []),
-        ("motor-start-dance", "Ayo kita menari gembira!", ["motor-dance-again"]),
-        # Syllable Builder (12 words)
-        ("phrase-syl-ok-baju", "Ba, ju. Baju!", ["phrase-syl-hint-baju"]),
-        ("phrase-syl-ok-bola", "Bo, la. Bola!", ["phrase-syl-hint-bola"]),
-        ("phrase-syl-ok-buku", "Bu, ku. Buku!", ["phrase-syl-hint-buku"]),
-        ("phrase-syl-ok-sapi", "Sa, pi. Sapi!", ["phrase-syl-hint-sapi"]),
-        ("phrase-syl-ok-topi", "To, pi. Topi!", ["phrase-syl-hint-topi"]),
-        ("phrase-syl-ok-kaki", "Ka, ki. Kaki!", ["phrase-syl-hint-kaki"]),
-        ("phrase-syl-ok-roti", "Ro, ti. Roti!", ["phrase-syl-hint-roti"]),
-        ("phrase-syl-ok-mata", "Ma, ta. Mata!", ["phrase-syl-hint-mata"]),
-        ("phrase-syl-ok-kuda", "Ku, da. Kuda!", ["phrase-syl-hint-kuda"]),
-        ("phrase-syl-ok-susu", "Su, su. Susu!", ["phrase-syl-hint-susu"]),
-        ("phrase-syl-ok-meja", "Me, ja. Meja!", ["phrase-syl-hint-meja"]),
-        ("phrase-syl-ok-jari", "Ja, ri. Jari!", ["phrase-syl-hint-jari"]),
+    "pack4a_shapes_puzzle": [
+        ("shapes-intro", "[cheerfully] Yuk cocokkan bentuk ke tempatnya!"),
+        ("shapes-new-board", "[cheerfully] Papan baru siap! Ayo cocokkan lagi!"),
+        ("shape-ok-circle", "[excited] Lingkaran!"),
+        ("shape-ok-square", "[excited] Persegi!"),
+        ("shape-ok-triangle", "[excited] Segitiga!"),
+        ("shape-ok-star", "[excited] Bintang!"),
+        ("shape-ok-diamond", "[excited] Belah ketupat!"),
+        ("shape-ok-heart", "[excited] Hati!"),
+        ("shape-hint-circle", "[warmly] Cari lubang lingkaran ya!"),
+        ("shape-hint-square", "[warmly] Cari lubang persegi ya!"),
+        ("shape-hint-triangle", "[warmly] Cari lubang segitiga ya!"),
+        ("shape-hint-star", "[warmly] Cari lubang bintang ya!"),
+        ("shape-hint-diamond", "[warmly] Cari lubang belah ketupat ya!"),
+        ("shape-hint-heart", "[warmly] Cari lubang hati ya!"),
+        ("puzzle-intro", "[cheerfully] Yuk pasang kepingan puzzle ini!"),
+        ("puzzle-snap", "[excited] Klek! Pas banget!"),
+        ("puzzle-new", "[cheerfully] Gambar baru siap disusun!"),
+    ],
+    "pack4b_trace_motor": [
+        ("trace-line", "[warmly] Tarik garis lurus dari atas ke bawah ya!"),
+        ("phrase-trace-wave", "[playful] Ikuti garis ombak pelan-pelan!"),
+        ("trace-zigzag", "[playful] Ikuti garis zig-zag naik turun!"),
+        ("trace-circle", "[warmly] Putar jarimu melingkar bulat!"),
+        ("trace-A", "Ayo tebalkan huruf A!"),
+        ("trace-I", "Ayo tebalkan huruf I!"),
+        ("trace-U", "Ayo tebalkan huruf U!"),
+        ("trace-1", "Ayo tebalkan angka satu!"),
+        ("trace-2", "Ayo tebalkan angka dua!"),
+        ("trace-3", "Ayo tebalkan angka tiga!"),
+        ("motor-bunny", "[playful] Lompat-lompat seperti kelinci! Hop, hop!"),
+        ("motor-plane", "[excited] Bentangkan tanganmu seperti pesawat!"),
+        ("motor-stomp", "[playful] Hentakkan kakimu seperti gajah!"),
+        ("motor-reach", "[excited] Jinjit tinggi, petik bintang di langit!"),
+        ("motor-freeze", "[excited] Patung musik! Menari, lalu diam ya!"),
+        ("motor-freeze-now", "[gasp][excited] Stop! Diam jadi patung!"),
+        ("motor-start-balance", "[cheerfully] Berdiri tegap dan jaga seimbang ya!"),
+        ("motor-start-dance", "[excited] Ayo menari gembira!"),
+        ("motor-dance-again", "[excited] Ayo menari lagi!"),
+    ],
+    "pack5_body_size_habits": [
+        ("phrase-body-mata", "[cheerfully] Mata! Untuk melihat dunia."),
+        ("phrase-body-telinga", "[cheerfully] Telinga! Untuk mendengar musik."),
+        ("phrase-body-hidung", "[warmly] Hidung! Untuk mencium bunga."),
+        ("phrase-body-mulut", "[cheerfully] Mulut! Untuk tersenyum dan bicara."),
+        ("phrase-body-tangan", "[warmly] Tangan! Untuk melambai dan memeluk."),
+        ("phrase-body-kaki", "[playful] Kaki! Untuk berjalan dan melompat."),
+        ("phrase-story-1", "[excited] Dapat kado mainan baru! Bagaimana perasaannya?"),
+        ("phrase-story-2", "[sad][sighs] Yah, balonnya terbang lepas ke langit... Bagaimana perasaannya?"),
+        ("phrase-story-3", "[warmly] Dipeluk hangat Ayah dan Bunda. Bagaimana perasaannya?"),
+        ("phrase-story-4", "[frustrated] Aduh, menara baloknya jatuh kena senggol! Bagaimana perasaannya?"),
+        ("phrase-story-5", "[excited][giggles] Asyik, main ayunan di taman! Bagaimana perasaannya?"),
+        ("phrase-story-6", "[sad] Yah, es krim kesukaannya jatuh ke lantai... Bagaimana perasaannya?"),
+        ("phrase-emo-senang", "[excited] Betul, senang!"),
+        ("phrase-emo-sedih", "[warmly] Betul, sedih!"),
+        ("phrase-emo-tenang", "[calmly] Betul, tenang!"),
+        ("phrase-emo-kesal", "[warmly] Betul, kesal!"),
+        ("phrase-size-ask-besar", "[curiously] Mana yang lebih besar?"),
+        ("phrase-size-ask-kecil", "[curiously] Mana yang lebih kecil?"),
+        ("phrase-size-order", "[cheerfully] Urutkan dari kecil, sedang, lalu besar ya!"),
+        ("phrase-size-besar", "[excited] Betul, itu yang besar!"),
+        ("phrase-size-kecil", "[excited] Betul, itu yang kecil!"),
+        ("phrase-size-hint-besar", "[warmly] Yuk cari yang lebih besar!"),
+        ("phrase-size-hint-kecil", "[warmly] Yuk cari yang lebih kecil!"),
+        ("phrase-habit-box", "[playful] Hop! Masuk kotak!"),
+        ("phrase-habit-handwash", "[excited][laughs] Horeee! Tangan bersih berkilau!"),
+        ("phrase-habit-brush", "[excited] Hebat! Gigi putih dan sehat!"),
+        ("phrase-habit-tidy", "[cheerfully] Pintar! Semua mainan sudah rapi!"),
+    ],
+    "pack6a_words_id": [
+        ("phrase-fw-id-apel", "Apel!"),
+        ("phrase-fw-id-pisang", "Pisang!"),
+        ("phrase-fw-id-jeruk", "Jeruk!"),
+        ("phrase-fw-id-semangka", "Semangka!"),
+        ("phrase-fw-id-anggur", "Anggur!"),
+        ("phrase-fw-id-stroberi", "Stroberi!"),
+        ("phrase-fw-id-bola", "Bola!"),
+        ("phrase-fw-id-buku", "Buku!"),
+        ("phrase-fw-id-gelas", "Gelas!"),
+        ("phrase-fw-id-sendok", "Sendok!"),
+        ("phrase-fw-id-bantal", "Bantal!"),
+        ("phrase-fw-id-sepatu", "Sepatu!"),
+        ("phrase-fw-id-mobil", "Mobil!"),
+        ("phrase-fw-id-sepeda", "Sepeda!"),
+        ("phrase-fw-id-bus", "Bus!"),
+        ("phrase-fw-id-kereta", "Kereta!"),
+        ("phrase-fw-id-pesawat", "Pesawat!"),
+        ("phrase-fw-id-kapal", "Kapal!"),
+        ("phrase-syl-word-baju", "Baju!"),
+        ("phrase-syl-word-sapi", "Sapi!"),
+        ("phrase-syl-word-topi", "Topi!"),
+        ("phrase-syl-word-kaki", "Kaki!"),
+        ("phrase-syl-word-roti", "Roti!"),
+        ("phrase-syl-word-mata", "Mata!"),
+        ("phrase-syl-word-kuda", "Kuda!"),
+        ("phrase-syl-word-susu", "Susu!"),
+        ("phrase-syl-word-meja", "Meja!"),
+        ("phrase-syl-word-jari", "Jari!"),
+    ],
+    "pack6b_syllables_id": [
+        ("phrase-syl-ok-baju", "Ba, ju. Baju!"),
+        ("phrase-syl-ok-bola", "Bo, la. Bola!"),
+        ("phrase-syl-ok-buku", "Bu, ku. Buku!"),
+        ("phrase-syl-ok-sapi", "Sa, pi. Sapi!"),
+        ("phrase-syl-ok-topi", "To, pi. Topi!"),
+        ("phrase-syl-ok-kaki", "Ka, ki. Kaki!"),
+        ("phrase-syl-ok-roti", "Ro, ti. Roti!"),
+        ("phrase-syl-ok-mata", "Ma, ta. Mata!"),
+        ("phrase-syl-ok-kuda", "Ku, da. Kuda!"),
+        ("phrase-syl-ok-susu", "Su, su. Susu!"),
+        ("phrase-syl-ok-meja", "Me, ja. Meja!"),
+        ("phrase-syl-ok-jari", "Ja, ri. Jari!"),
+        ("phrase-syl-part-ka", "Ka."),
+        ("phrase-syl-part-ti", "Ti."),
+        ("phrase-syl-part-ro", "Ro."),
+        ("phrase-syl-part-mi", "Mi."),
+        ("phrase-syl-part-lu", "Lu."),
+        ("phrase-syl-part-na", "Na."),
+        ("phrase-syl-part-po", "Po."),
+        ("phrase-syl-part-de", "De."),
+        ("phrase-syl-part-ga", "Ga."),
+    ],
+    "pack7_words_en": [
+        ("phrase-fw-en-apple", "Apple!"),
+        ("phrase-fw-en-banana", "Banana!"),
+        ("phrase-fw-en-orange", "Orange!"),
+        ("phrase-fw-en-watermelon", "Watermelon!"),
+        ("phrase-fw-en-grapes", "Grapes!"),
+        ("phrase-fw-en-strawberry", "Strawberry!"),
+        ("phrase-fw-en-ball", "Ball!"),
+        ("phrase-fw-en-book", "Book!"),
+        ("phrase-fw-en-cup", "Cup!"),
+        ("phrase-fw-en-spoon", "Spoon!"),
+        ("phrase-fw-en-pillow", "Pillow!"),
+        ("phrase-fw-en-shoes", "Shoes!"),
+        ("phrase-fw-en-car", "Car!"),
+        ("phrase-fw-en-bicycle", "Bicycle!"),
+        ("phrase-fw-en-bus", "Bus!"),
+        ("phrase-fw-en-train", "Train!"),
+        ("phrase-fw-en-airplane", "Airplane!"),
+        ("phrase-fw-en-boat", "Boat!"),
     ],
 }
 
@@ -218,21 +298,21 @@ def detect_speech_segments(path: Path, noise_db: int, min_silence: float) -> Lis
     speech: List[Tuple[float, float]] = []
     cursor = 0.0
     for s_start, s_end in silences:
-        if s_start - cursor > 0.12:
-            speech.append((max(0.0, cursor - 0.04), min(total_dur, s_start + 0.08)))
+        if s_start - cursor > 0.10:
+            speech.append((max(0.0, cursor - 0.03), min(total_dur, s_start + 0.08)))
         cursor = s_end
-    if total_dur - cursor > 0.12:
-        speech.append((max(0.0, cursor - 0.04), total_dur))
+    if total_dur - cursor > 0.10:
+        speech.append((max(0.0, cursor - 0.03), total_dur))
     return speech
 
 
 def auto_find_segments(path: Path, expected: int) -> List[Tuple[float, float]]:
     candidates = [
-        (-38, 0.85), (-35, 0.85), (-42, 0.85),
-        (-38, 0.65), (-34, 0.65), (-42, 0.65),
-        (-38, 0.50), (-34, 0.50), (-42, 0.50),
-        (-36, 0.40), (-32, 0.45), (-45, 0.55),
-        (-38, 1.05), (-32, 0.75), (-30, 0.60),
+        (-38, 1.00), (-36, 0.90), (-40, 0.90), (-34, 0.90),
+        (-38, 0.75), (-35, 0.75), (-42, 0.75), (-32, 0.75),
+        (-38, 0.60), (-34, 0.60), (-42, 0.60), (-30, 0.60),
+        (-38, 0.48), (-34, 0.48), (-30, 0.48), (-42, 0.48),
+        (-36, 1.20), (-32, 1.10), (-40, 1.20), (-28, 0.55),
     ]
     best: List[Tuple[float, float]] = []
     for db, dur in candidates:
@@ -265,7 +345,7 @@ def export_segment(src: Path, start: float, end: float, dest: Path) -> float:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Split ElevenLabs batch MP3 into Cilukba voice clips")
+    parser = argparse.ArgumentParser(description="Split ElevenLabs Eleven v3 batch MP3 into Cilukba voice clips")
     parser.add_argument("--list", action="store_true", help="Show summary & character count for all packs")
     parser.add_argument("--print", dest="print_pack", choices=list(PACKS.keys()), help="Print copy-paste script for ElevenLabs Web")
     parser.add_argument("--pack", choices=list(PACKS.keys()), help="Pack name matching the downloaded MP3")
@@ -276,18 +356,19 @@ def main() -> int:
         total_chars = 0
         total_clips = 0
         for name, items in PACKS.items():
-            text = ' <break time="1.5s" />\n'.join(t for _, t, _ in items)
-            alias_count = sum(len(a) for _, _, a in items)
-            total_chars += len(text)
-            total_clips += len(items) + alias_count
-            print(f"  - {name:15s}: {len(items):2d} segmen (+{alias_count:2d} alias) | {len(text):4d} karakter")
-        print(f"  TOTAL SEMUA PACK: {total_clips} klip suara | {total_chars} karakter (muat dalam kuota GRATIS 10.000 karakter!)")
+            text = "\n[long pause]\n".join(t for _, t in items)
+            if name != "cilukba":
+                total_chars += len(text)
+                total_clips += len(items)
+            tag = "(DONE)" if name == "cilukba" else "      "
+            print(f"  {tag} {name:24s}: {len(items):2d} segmen | {len(text):4d} karakter")
+        print(f"\n  TOTAL PACK BARU: {total_clips} klip suara | {total_chars} karakter (muat dalam sisa kuota ~9.300 karakter!)")
         return 0
 
     if args.print_pack:
         items = PACKS[args.print_pack]
-        text = "\n[long pause]\n".join(t for _, t, _ in items)
-        print(f"=== Pack '{args.print_pack}' — Eleven v3 Expressive ({len(items)} segmen, {len(text)} karakter) ===\n")
+        text = "\n[long pause]\n".join(t for _, t in items)
+        print(f"=== Pack '{args.print_pack}' ({len(items)} segmen, {len(text)} karakter) ===\n")
         print(text)
         return 0
 
@@ -303,8 +384,7 @@ def main() -> int:
     segs = auto_find_segments(args.input, len(items))
     if len(segs) != len(items):
         print(
-            f"PERINGATAN: Ditemukan {len(segs)} segmen, tetapi pack '{args.pack}' mengharapkan {len(items)}.\n"
-            "Pastikan setiap baris di ElevenLabs memakai jeda <break time=\"1.5s\" />.",
+            f"PERINGATAN: Ditemukan {len(segs)} segmen, tetapi pack '{args.pack}' mengharapkan {len(items)}.",
             file=sys.stderr,
         )
         for i, (s, e) in enumerate(segs, 1):
@@ -312,16 +392,12 @@ def main() -> int:
         return 2
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    for (clip_id, text, aliases), (start, end) in zip(items, segs):
+    for (clip_id, text), (start, end) in zip(items, segs):
         out_path = OUT_DIR / f"{clip_id}.mp3"
         dur = export_segment(args.input, start, end, out_path)
         print(f"  ✓ {clip_id}.mp3 ({dur:.2f}s) <- {text}")
-        for alias in aliases:
-            alias_path = OUT_DIR / f"{alias}.mp3"
-            alias_path.write_bytes(out_path.read_bytes())
-            print(f"    ↳ alias {alias}.mp3")
 
-    print(f"\nSukses memotong & menormalkan {len(items)} segmen Native Indonesia ke {OUT_DIR}!")
+    print(f"\nSukses memotong & menormalkan {len(items)} segmen ke {OUT_DIR}!")
     return 0
 
 

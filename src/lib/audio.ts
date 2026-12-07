@@ -276,7 +276,37 @@ export function speakPhrase(text: string, lang: 'id-ID' | 'en-US' = 'id-ID'): vo
   })();
 }
 
-async function loadVoiceBuffer(audio: AudioContext, clipId: string): Promise<AudioBuffer | null> {
+const CLIP_ALIAS_MAP: Record<string, string> = {
+  'coloring-intro': 'color-toddler-intro',
+  'color-palette-merah': 'color-toddler-merah',
+  'color-palette-kuning': 'color-toddler-kuning',
+  'color-palette-hijau': 'color-toddler-hijau',
+  'color-palette-biru': 'color-toddler-biru',
+  'color-palette-jingga': 'color-toddler-jingga',
+  'color-palette-ungu': 'color-toddler-ungu',
+  'coloring-done': 'color-toddler-done',
+  'balloon-done': 'color-toddler-done',
+  'trace-done': 'color-toddler-done',
+  'puzzle-done': 'shapes-done',
+  'motor-done': 'shapes-done',
+  'number-1': 'count-1',
+  'number-2': 'count-2',
+  'number-3': 'count-3',
+  'number-4': 'count-4',
+  'number-5': 'count-5',
+  'number-6': 'count-6',
+  'number-7': 'count-7',
+  'number-8': 'count-8',
+  'number-9': 'count-9',
+  'number-10': 'count-10'
+};
+
+export function resolveClipFileId(clipId: string): string {
+  return CLIP_ALIAS_MAP[clipId] ?? clipId;
+}
+
+async function loadVoiceBuffer(audio: AudioContext, rawClipId: string): Promise<AudioBuffer | null> {
+  const clipId = resolveClipFileId(rawClipId);
   const cached = bufferCache.get(clipId);
   if (cached) return cached;
 
@@ -346,6 +376,7 @@ const REAL_ANIMAL_SFX_IDS = new Set([
   'elephant',
   'frog',
   'bird',
+  'eagle',
   'sheep',
   'lion'
 ]);
