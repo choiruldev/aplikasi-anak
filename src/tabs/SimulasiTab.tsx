@@ -101,13 +101,20 @@ export function SimulasiTab({
     (m) => !m.isBabyTool && matchesFilters(m.key, m.ageBands, m.pillar)
   );
 
+  const PILLAR_ACCENT: Record<StimulationPillar, string> = {
+    kognitif: '#2563EB',
+    'motor-halus': '#E05A3F',
+    'motor-kasar': '#D97706',
+    bahasa: '#1B7A57'
+  };
+
   return (
     <div className="tab-stack">
-      <section className="ed-card">
-        <div className="sim-head-row">
+      <header className="sim-wsc-header">
+        <div className="sim-wsc-title-row">
           <div>
-            <h1>Belajar & Main</h1>
-            <span className="muted-mini">Jalur {phaseMeta?.shortLabel ?? '0–5 Thn'}</span>
+            <h1>Ruang Main</h1>
+            <span className="muted-mini">21 modul offline · Jalur {phaseMeta?.shortLabel ?? '0–5 Thn'}</span>
           </div>
           <button
             type="button"
@@ -120,18 +127,30 @@ export function SimulasiTab({
           </button>
         </div>
 
-        <div className="sim-filter-controls">
-          <button
-            type="button"
-            className={`pill-btn small ${onlyAgeMatch ? 'is-active' : ''}`}
-            onClick={() => {
-              const nextVal = !onlyAgeMatch;
-              setOnlyAgeMatch(nextVal);
-              persistFilters({ onlyAgeMatch: nextVal, onlyFavorites, pillarFilter });
-            }}
-          >
-            {onlyAgeMatch ? `Usia ${phaseMeta?.shortLabel}` : 'Semua Usia'}
-          </button>
+        <div className="sim-wsc-controls-row">
+          <div className="sim-wsc-segment" role="group" aria-label="Filter usia">
+            <button
+              type="button"
+              className={`sim-wsc-seg-btn ${onlyAgeMatch ? 'is-active' : ''}`}
+              onClick={() => {
+                setOnlyAgeMatch(true);
+                persistFilters({ onlyAgeMatch: true, onlyFavorites, pillarFilter });
+              }}
+            >
+              Usia {phaseMeta?.shortLabel}
+            </button>
+            <button
+              type="button"
+              className={`sim-wsc-seg-btn ${!onlyAgeMatch ? 'is-active' : ''}`}
+              onClick={() => {
+                setOnlyAgeMatch(false);
+                persistFilters({ onlyAgeMatch: false, onlyFavorites, pillarFilter });
+              }}
+            >
+              Semua (21)
+            </button>
+          </div>
+
           <button
             type="button"
             className={`pill-btn small ${onlyFavorites ? 'is-active' : ''}`}
@@ -145,7 +164,7 @@ export function SimulasiTab({
           </button>
         </div>
 
-        <div className="chip-row" role="tablist" aria-label="Filter aspek">
+        <div className="sim-wsc-pillar-strip" role="tablist" aria-label="Filter aspek">
           {PILLAR_FILTERS.map((f) => (
             <button
               key={f.id}
@@ -172,11 +191,11 @@ export function SimulasiTab({
             </button>
           </div>
         )}
-      </section>
+      </header>
 
       {/* Recommended Curriculum Path */}
       {!onlyFavorites && pillarFilter === 'all' && (
-        <section className="ed-card">
+        <section className="home-wsc-quest-box">
           <div className="section-head-compact">
             <h2>Jalur Belajar Hari Ini</h2>
             <span className="pill-badge">{phaseMeta?.shortLabel}</span>
@@ -215,16 +234,23 @@ export function SimulasiTab({
               const isFav = favoriteModules.includes(mod.key);
               const count = playCounts[mod.key] ?? 0;
               return (
-                <div key={mod.key} className="sim-tile-card" style={{ ['--tile-tint' as string]: mod.surfaceTint }}>
-                  <div className="sim-tile-top">
-                    <SimulationIcon moduleKey={mod.key} size={42} />
+                <div
+                  key={mod.key}
+                  className="sim-tile-card"
+                  style={{
+                    ['--tile-tint' as string]: mod.surfaceTint,
+                    ['--tile-accent' as string]: PILLAR_ACCENT[mod.pillar]
+                  }}
+                >
+                  <div className="sim-tile-artwork">
+                    <SimulationIcon moduleKey={mod.key} size={46} />
                     <button
                       type="button"
                       className={`fav-icon-btn ${isFav ? 'is-fav' : ''}`}
                       onClick={() => onToggleFavorite(mod.key)}
                       aria-label={isFav ? `Hapus ${mod.title} dari favorit` : `Favoritkan ${mod.title}`}
                     >
-                      <HeartIcon size={16} filled={isFav} />
+                      <HeartIcon size={15} filled={isFav} />
                     </button>
                   </div>
                   <h3>{mod.title}</h3>
@@ -247,7 +273,7 @@ export function SimulasiTab({
       {toddlerGames.length > 0 && (
         <section className="sim-group">
           <div className="sim-group-head">
-            <h2>Modul Belajar & Game · 1–5 Thn</h2>
+            <h2>Modul Belajar &amp; Game · 1–5 Thn</h2>
             <span className="muted-mini">{toddlerGames.length} modul</span>
           </div>
 
@@ -260,17 +286,20 @@ export function SimulasiTab({
                 <div
                   key={mod.key}
                   className={`sim-tile-card ${locked ? 'is-locked' : ''}`}
-                  style={{ ['--tile-tint' as string]: mod.surfaceTint }}
+                  style={{
+                    ['--tile-tint' as string]: mod.surfaceTint,
+                    ['--tile-accent' as string]: PILLAR_ACCENT[mod.pillar]
+                  }}
                 >
-                  <div className="sim-tile-top">
-                    <SimulationIcon moduleKey={mod.key} size={42} />
+                  <div className="sim-tile-artwork">
+                    <SimulationIcon moduleKey={mod.key} size={46} />
                     <button
                       type="button"
                       className={`fav-icon-btn ${isFav ? 'is-fav' : ''}`}
                       onClick={() => onToggleFavorite(mod.key)}
                       aria-label={isFav ? `Hapus ${mod.title} dari favorit` : `Favoritkan ${mod.title}`}
                     >
-                      <HeartIcon size={16} filled={isFav} />
+                      <HeartIcon size={15} filled={isFav} />
                     </button>
                   </div>
 

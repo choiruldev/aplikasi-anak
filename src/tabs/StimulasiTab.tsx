@@ -56,6 +56,8 @@ interface Props {
   onOpenSimulation: (key: SimulationKey) => void;
   onOpenProfile: () => void;
   onOpenTabCatatan: () => void;
+  onOpenTabSimulasi: () => void;
+  onOpenStickerAlbum: () => void;
 }
 
 function getGreetingInfo(): { label: string; period: 'morning' | 'day' | 'evening' | 'night' } {
@@ -84,7 +86,9 @@ export function StimulasiTab({
   journal,
   onOpenSimulation,
   onOpenProfile,
-  onOpenTabCatatan
+  onOpenTabCatatan,
+  onOpenTabSimulasi,
+  onOpenStickerAlbum
 }: Props): JSX.Element {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [showAllMissions, setShowAllMissions] = useState(false);
@@ -95,7 +99,6 @@ export function StimulasiTab({
   const activePhase = AGE_PHASES.find((p) => p.id === activeBand) ?? AGE_PHASES[3];
   const missions = STIMULATION_MISSIONS.filter((m) => m.ageBand === activeBand);
   const doneCount = missions.filter((m) => progress.completedMissions.includes(m.id)).length;
-  const missionPct = missions.length > 0 ? Math.round((doneCount / missions.length) * 100) : 0;
 
   const phaseMilestones = MILESTONES.filter((m) => m.ageBand === activeBand);
   const milestoneDone = phaseMilestones.filter((m) => journal.milestoneStatus[m.id]?.checked).length;
@@ -117,9 +120,21 @@ export function StimulasiTab({
 
   const visibleMissions = showAllMissions ? missions : missions.slice(0, 3);
 
-  const ringRadius = 22;
-  const ringCirc = 2 * Math.PI * ringRadius;
-  const ringOffset = ringCirc * (1 - missionPct / 100);
+  const latestGrowth = journal.growthLogs[0];
+  const latestKpsp = journal.kpspResults[0];
+  const whoCard = insights.cards.find((c) => c.id === 'who-wfa');
+  const whoValueLabel = latestGrowth?.weightKg ? `${latestGrowth.weightKg} kg` : 'Catat BB';
+  const whoSubLabel = whoCard
+    ? whoCard.title.includes('·')
+      ? whoCard.title.split('·')[1].trim()
+      : whoCard.title
+    : latestKpsp
+      ? `KPSP ${latestKpsp.yesCount}/${latestKpsp.totalCount}`
+      : 'Cek kurva WHO';
+
+  const quickPlayModules = SIMULATION_MODULES.filter(
+    (m) => m.key !== insights.recommendedSim.key && m.ageBands.includes(activeBand)
+  ).slice(0, 4);
 
   const handleMissionCheck = (missionId: string) => {
     const alreadyDone = progress.completedMissions.includes(missionId);
@@ -140,72 +155,38 @@ export function StimulasiTab({
           : Moon;
 
   return (
-    <div className="tab-stack home-modern-stack">
-      {/* 1. Living Hero Banner with 2D Interactive Mascot */}
-      <motion.section
-        className="ed-card hero-card home-hero-premium"
-        initial={{ opacity: 0, y: 12 }}
+    <div className="home-wsc-stack">
+      {/* 1. Clean Top Greeting + Warm Tonal Phase Switcher (Zero Card Box Wrapper!) */}
+      <motion.header
+        className="home-wsc-topbar"
+        initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.28, ease: 'easeOut' }}
+        transition={{ duration: 0.24, ease: 'easeOut' }}
       >
-        <div className="home-hero-top">
-          <div className="home-hero-left">
-            <CilukbaMascot2D
-              childName={childName}
-              isNight={nightMode || greeting.period === 'night'}
-              size={84}
-            />
-            <div className="home-hero-copy">
-              <span className="home-greeting-pill">
-                <GreetingIcon size={13} strokeWidth={2.3} />
-                {greeting.label}
-              </span>
-              <h1>Halo, {childName}!</h1>
-              <button type="button" className="home-profile-subbtn" onClick={onOpenProfile}>
-                <AvatarIcon avatarId={avatarId} size={18} />
-                <span>
-                  {ageInfo ? `${ageInfo.label} · ` : ''}
-                  {gender === 'girl' ? 'Perempuan' : 'Laki-laki'} · {activePhase.shortLabel}
-                </span>
-                <ChevronRight size={14} />
-              </button>
-            </div>
-          </div>
-
-          <div className="home-hero-stats">
-            <span className={`streak-pill ${streakDays > 0 ? 'is-lit' : ''}`} title="Streak aktif harian">
-              <Flame size={15} strokeWidth={2.4} /> {streakDays}h
+        <div className="home-wsc-greeting-wrap">
+          <CilukbaMascot2D
+            childName={childName}
+            isNight={nightMode || greeting.period === 'night'}
+            size={64}
+          />
+          <div className="home-wsc-greeting-text">
+            <span className="home-wsc-kicker">
+              <GreetingIcon size={13} strokeWidth={2.4} />
+              {greeting.label}
             </span>
-
-            <div className="hero-ring-pill" aria-label={`${doneCount} dari ${missions.length} misi`}>
-              <svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true">
-                <circle cx="27" cy="27" r={ringRadius} fill="none" stroke="var(--line)" strokeWidth="5" />
-                <motion.circle
-                  cx="27"
-                  cy="27"
-                  r={ringRadius}
-                  fill="none"
-                  stroke="var(--sage)"
-                  strokeWidth="5"
-                  strokeLinecap="round"
-                  strokeDasharray={ringCirc}
-                  initial={false}
-                  animate={{ strokeDashoffset: ringOffset }}
-                  transition={{ type: 'spring', stiffness: 120, damping: 20 }}
-                  transform="rotate(-90 27 27)"
-                />
-              </svg>
-              <strong className="tabular">{doneCount}/{missions.length}</strong>
-            </div>
-
-            {missionPct === 100 && missions.length > 0 && (
-              <LottieSparkleBadge size={44} className="hero-lottie-reward" />
-            )}
+            <h1 className="home-wsc-title">Halo, {childName}!</h1>
+            <button type="button" className="home-wsc-subbtn" onClick={onOpenProfile}>
+              <AvatarIcon avatarId={avatarId} size={16} />
+              <span>
+                {ageInfo ? `${ageInfo.label} · ` : ''}
+                {gender === 'girl' ? 'Perempuan' : 'Laki-laki'} · {activePhase.shortLabel}
+              </span>
+              <ChevronRight size={13} />
+            </button>
           </div>
         </div>
 
-        {/* Phase selector with smooth sliding Motion layoutId indicator */}
-        <div className="phase-pills-scroll home-phase-bar" role="tablist" aria-label="Pilih rentang usia">
+        <div className="home-wsc-phase-track" role="tablist" aria-label="Pilih rentang usia">
           {AGE_PHASES.map((phase) => {
             const active = phase.id === activeBand;
             return (
@@ -214,253 +195,337 @@ export function StimulasiTab({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                className={`pill-btn home-phase-pill ${active ? 'is-active' : ''}`}
+                className={`home-wsc-phase-btn ${active ? 'is-active' : ''}`}
                 onClick={() => onSelectBand(phase.id)}
               >
                 {active && (
                   <motion.span
                     layoutId="home-active-phase-bg"
-                    className="home-phase-pill-bg"
+                    className="home-wsc-phase-bg"
                     transition={SPRING_SNAPPY}
                     aria-hidden="true"
                   />
                 )}
-                <span className="home-phase-pill-text">{phase.shortLabel}</span>
+                <span className="home-wsc-phase-label">{phase.shortLabel}</span>
               </button>
             );
           })}
         </div>
-      </motion.section>
+      </motion.header>
 
-      {/* 2. Featured Spotlight: Ruang Main Anak */}
-      <motion.section
-        className="ed-card launch-child-card home-spotlight-card"
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, delay: 0.05, ease: 'easeOut' }}
-      >
-        <div className="launch-child-left">
-          <motion.div
-            className="home-spotlight-icon-box"
-            animate={{ y: [0, -3, 0] }}
-            transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
-          >
-            <SimulationIcon moduleKey={insights.recommendedSim.key} size={50} />
-          </motion.div>
-          <div>
-            <span className="eyebrow home-spotlight-eyebrow">
-              <Sparkles size={12} strokeWidth={2.4} />
-              {insights.priorityPillar ? `Fokus ${PILLAR_LABELS[insights.priorityPillar]}` : 'Rekomendasi Hari Ini'}
-            </span>
-            <h2>{insights.recommendedSim.title}</h2>
-            <span className="muted-mini">
-              {insights.recommendedSim.goalLabel} · {insights.recommendedSim.ageTag}
-            </span>
-          </div>
-        </div>
-
-        <motion.button
-          type="button"
-          className="btn-primary-calm home-play-cta"
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.96 }}
-          transition={SPRING_SNAPPY}
-          onClick={() => onOpenSimulation(insights.recommendedSim.key)}
-        >
-          <Play size={16} fill="currentColor" strokeWidth={2} />
-          <span>Ruang Main Anak</span>
-          <ChevronRight size={16} />
-        </motion.button>
-      </motion.section>
-
-      {/* 3. Responsive 2-Column Bento Dashboard (Desktop) / 1-Column Airy Stack (Mobile) */}
-      <div className="home-bento-grid">
-        {/* Left Column: Daily Missions */}
+      {/* 2. Primary 12-Col Bento: Full-Bleed Storybook Hero (Left) + Ribbon Metrics & Daily Quest (Right) */}
+      <div className="home-wsc-bento">
         <motion.section
-          className="ed-card home-bento-col"
+          className="home-wsc-story-hero"
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.32, delay: 0.1, ease: 'easeOut' }}
+          transition={{ duration: 0.28, delay: 0.04, ease: 'easeOut' }}
         >
-          <div className="section-head-compact">
-            <div className="home-section-title-group">
-              <h2>Misi Hari Ini</h2>
-              {doneCount > 0 && doneCount < missions.length && (
-                <LottieSparkleBadge size={26} />
-              )}
-            </div>
-            <div className="hero-badges-row">
-              <span className="pill-badge tabular">{doneCount}/{missions.length}</span>
-              {missions.length > 3 && (
-                <button
-                  type="button"
-                  className="text-action-btn"
-                  onClick={() => setShowAllMissions((v) => !v)}
-                >
-                  {showAllMissions ? 'Ringkas' : 'Semua'}
-                </button>
-              )}
-            </div>
+          <div className="home-wsc-story-stage">
+            <svg
+              className="home-wsc-story-bg-svg"
+              viewBox="0 0 360 180"
+              preserveAspectRatio="xMidYMid slice"
+              aria-hidden="true"
+            >
+              <circle
+                cx="306"
+                cy="38"
+                r="26"
+                fill={nightMode ? '#F5C451' : '#FFD166'}
+                opacity={nightMode ? 0.8 : 0.95}
+              />
+              <circle cx="64" cy="36" r="18" fill="#FFFFFF" opacity={nightMode ? 0.09 : 0.8} />
+              <circle cx="84" cy="39" r="13" fill="#FFFFFF" opacity={nightMode ? 0.09 : 0.8} />
+              <ellipse
+                cx="180"
+                cy="182"
+                rx="215"
+                ry="56"
+                fill={nightMode ? '#224134' : '#95D6B0'}
+              />
+              <circle cx="52" cy="152" r="32" fill={nightMode ? '#1B5940' : '#1B7A57'} opacity="0.88" />
+              <circle cx="312" cy="154" r="34" fill={nightMode ? '#1B5940' : '#1B7A57'} opacity="0.88" />
+            </svg>
+
+            <span className="home-wsc-story-badge">
+              <Sparkles size={12} strokeWidth={2.4} />
+              {insights.priorityPillar ? `Fokus ${PILLAR_LABELS[insights.priorityPillar]}` : `Pilihan ${activePhase.shortLabel}`}
+            </span>
+
+            <motion.div
+              className="home-wsc-story-art"
+              animate={{ y: [0, -4, 0] }}
+              transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
+            >
+              <SimulationIcon moduleKey={insights.recommendedSim.key} size={58} />
+            </motion.div>
           </div>
 
-          <div className="mission-list">
-            {visibleMissions.map((mission) => {
-              const done = progress.completedMissions.includes(mission.id);
-              const isOpen = expandedId === mission.id;
-              const linkedMod = mission.linkedSimulation
-                ? SIMULATION_MODULES.find((s) => s.key === mission.linkedSimulation)
-                : undefined;
+          <div className="home-wsc-story-footer">
+            <div className="home-wsc-story-copy">
+              <h2>{insights.recommendedSim.title}</h2>
+              <p>
+                {insights.recommendedSim.subtitle} · {insights.recommendedSim.ageTag}
+              </p>
+            </div>
 
-              return (
-                <motion.article
-                  key={mission.id}
-                  layout="position"
-                  className={`mission-row-card ${done ? 'is-done' : ''}`}
-                >
-                  <div className="mission-row-main">
-                    <motion.button
-                      type="button"
-                      className={`mission-check-circle ${done ? 'is-done' : ''}`}
-                      onClick={() => handleMissionCheck(mission.id)}
-                      whileTap={{ scale: 0.84 }}
-                      transition={SPRING_SNAPPY}
-                      aria-pressed={done}
-                      aria-label={`Tandai ${mission.title} selesai`}
-                    >
-                      <Check size={16} strokeWidth={3} />
-                    </motion.button>
-
-                    <div className="mission-pillar-badge" aria-hidden="true">
-                      <PillarIcon pillar={mission.pillar} size={18} />
-                    </div>
-
-                    <button
-                      type="button"
-                      className="mission-info-btn"
-                      onClick={() => setExpandedId(isOpen ? null : mission.id)}
-                      aria-expanded={isOpen}
-                    >
-                      <strong>{mission.title}</strong>
-                      <span className="mission-mini-meta">
-                        {PILLAR_LABELS[mission.pillar]} · {mission.durationLabel}
-                      </span>
-                    </button>
-
-                    {linkedMod && (
-                      <motion.button
-                        type="button"
-                        className="mission-sim-icon-btn"
-                        whileTap={{ scale: 0.92 }}
-                        onClick={() => onOpenSimulation(linkedMod.key)}
-                        aria-label={`Buka ${linkedMod.title}`}
-                        title={linkedMod.title}
-                      >
-                        <SimulationIcon moduleKey={linkedMod.key} size={32} />
-                      </motion.button>
-                    )}
-                  </div>
-
-                  <AnimatePresence initial={false}>
-                    {isOpen && (
-                      <motion.div
-                        className="mission-expanded-body"
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={{ duration: 0.22, ease: 'easeOut' }}
-                        style={{ overflow: 'hidden' }}
-                      >
-                        <p className="muted-copy">{mission.summary}</p>
-                        <ol className="mission-steps-list">
-                          {mission.steps.map((step, i) => (
-                            <li key={i}>{step}</li>
-                          ))}
-                        </ol>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </motion.article>
-              );
-            })}
+            <motion.button
+              type="button"
+              className="btn-primary-calm home-wsc-play-cta"
+              whileTap={{ scale: 0.97 }}
+              transition={SPRING_SNAPPY}
+              onClick={() => onOpenSimulation(insights.recommendedSim.key)}
+            >
+              <Play size={15} fill="currentColor" strokeWidth={2} />
+              <span>Main Sekarang</span>
+            </motion.button>
           </div>
         </motion.section>
 
-        {/* Right Column: Smart Insights + Routine & 4-Pillar Balance */}
+        {/* Right Column: 2 Ribbon Metric Widgets + Tonal Daily Quest */}
         <motion.div
-          className="home-bento-right-stack"
+          className="home-wsc-right"
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.34, delay: 0.14, ease: 'easeOut' }}
+          transition={{ duration: 0.3, delay: 0.08, ease: 'easeOut' }}
         >
-          <section className="ed-card home-insight-card">
-            <div className="insight-headline-row">
-              <strong>{insights.headline}</strong>
-              <button type="button" className="text-action-btn" onClick={onOpenTabCatatan}>
-                Analisa &amp; KPSP →
-              </button>
-            </div>
-            <div className="insight-pills-row">
-              {insights.cards.slice(0, 2).map((card) => (
-                <motion.button
-                  key={card.id}
-                  type="button"
-                  whileTap={{ scale: 0.97 }}
-                  className={`insight-chip tone-${card.tone}`}
-                  onClick={onOpenTabCatatan}
-                >
-                  <span>{card.title}</span>
-                </motion.button>
-              ))}
-            </div>
-          </section>
+          <div className="home-wsc-metrics-row">
+            <button type="button" className="home-wsc-ribbon-card" onClick={onOpenTabCatatan}>
+              <div className="home-wsc-ribbon-bar is-health" />
+              <div className="home-wsc-ribbon-body">
+                <span className="home-wsc-ribbon-label">Tumbuh WHO</span>
+                <strong className="home-wsc-ribbon-value tabular">{whoValueLabel}</strong>
+                <span className="home-wsc-ribbon-sub">{whoSubLabel}</span>
+              </div>
+            </button>
 
-          <section className="ed-card">
-            <div className="section-head-compact">
-              <h2>Rutinitas &amp; Keseimbangan</h2>
+            <button type="button" className="home-wsc-ribbon-card" onClick={onOpenStickerAlbum}>
+              <div className="home-wsc-ribbon-bar is-amber" />
+              <div className="home-wsc-ribbon-body">
+                <span className="home-wsc-ribbon-label">Stiker &amp; Streak</span>
+                <strong className="home-wsc-ribbon-value tabular">{progress.stickers.length}/14</strong>
+                <span className="home-wsc-ribbon-sub is-amber">
+                  <Flame size={11} style={{ display: 'inline', verticalAlign: '-1px' }} /> {streakDays} hari aktif
+                </span>
+              </div>
+            </button>
+          </div>
+
+          <section className="home-wsc-quest-box" aria-label="Jalur Misi Hari Ini">
+            <div className="home-wsc-quest-head">
+              <div className="home-section-title-group">
+                <h2>Jalur Hari Ini</h2>
+                {doneCount > 0 && doneCount === missions.length && (
+                  <LottieSparkleBadge size={24} />
+                )}
+              </div>
               <div className="hero-badges-row">
-                <motion.button
-                  type="button"
-                  className="btn-outline small"
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => setShareOpen(true)}
-                >
-                  <Share2 size={13} /> Kartu WA
-                </motion.button>
-                <button type="button" className="text-action-btn" onClick={onOpenTabCatatan}>
-                  Milestone {milestoneDone}/{phaseMilestones.length} →
-                </button>
+                <span className="home-wsc-quest-progress tabular">
+                  {doneCount}/{missions.length} selesai
+                </span>
+                {missions.length > 3 && (
+                  <button
+                    type="button"
+                    className="text-action-btn"
+                    onClick={() => setShowAllMissions((v) => !v)}
+                  >
+                    {showAllMissions ? 'Ringkas' : 'Semua'}
+                  </button>
+                )}
               </div>
             </div>
 
-            <div className="routine-grid">
-              {routines.map((item) => {
-                const done = doneRoutines.includes(item.id);
+            <div className="mission-list">
+              {visibleMissions.map((mission) => {
+                const done = progress.completedMissions.includes(mission.id);
+                const isOpen = expandedId === mission.id;
+                const linkedMod = mission.linkedSimulation
+                  ? SIMULATION_MODULES.find((s) => s.key === mission.linkedSimulation)
+                  : undefined;
+
                 return (
-                  <motion.button
-                    key={item.id}
-                    type="button"
-                    whileTap={{ scale: 0.96 }}
-                    className={`routine-chip-card ${done ? 'is-done' : ''}`}
-                    onClick={() => {
-                      triggerHaptic('tap');
-                      onToggleRoutine(item.id);
-                    }}
-                    aria-pressed={done}
+                  <motion.article
+                    key={mission.id}
+                    layout="position"
+                    className={`mission-row-card ${done ? 'is-done' : ''}`}
                   >
-                    <span className="routine-slot">{ROUTINE_SLOT_LABELS[item.slot]}</span>
-                    <strong>{item.title}</strong>
-                    <span className="routine-check">{done ? '✓' : '○'}</span>
-                  </motion.button>
+                    <div className="mission-row-main">
+                      <motion.button
+                        type="button"
+                        className={`mission-check-circle ${done ? 'is-done' : ''}`}
+                        onClick={() => handleMissionCheck(mission.id)}
+                        whileTap={{ scale: 0.84 }}
+                        transition={SPRING_SNAPPY}
+                        aria-pressed={done}
+                        aria-label={`Tandai ${mission.title} selesai`}
+                      >
+                        <Check size={15} strokeWidth={3} />
+                      </motion.button>
+
+                      <button
+                        type="button"
+                        className="mission-info-btn"
+                        onClick={() => setExpandedId(isOpen ? null : mission.id)}
+                        aria-expanded={isOpen}
+                      >
+                        <strong>{mission.title}</strong>
+                        <span className="mission-mini-meta">
+                          {PILLAR_LABELS[mission.pillar]} · {mission.durationLabel}
+                        </span>
+                      </button>
+
+                      {linkedMod && (
+                        <motion.button
+                          type="button"
+                          className="mission-sim-icon-btn"
+                          whileTap={{ scale: 0.92 }}
+                          onClick={() => onOpenSimulation(linkedMod.key)}
+                          aria-label={`Buka ${linkedMod.title}`}
+                          title={linkedMod.title}
+                        >
+                          <SimulationIcon moduleKey={linkedMod.key} size={30} />
+                        </motion.button>
+                      )}
+                    </div>
+
+                    <AnimatePresence initial={false}>
+                      {isOpen && (
+                        <motion.div
+                          className="mission-expanded-body"
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={{ duration: 0.22, ease: 'easeOut' }}
+                          style={{ overflow: 'hidden' }}
+                        >
+                          <p className="muted-copy">{mission.summary}</p>
+                          <ol className="mission-steps-list">
+                            {mission.steps.map((step, i) => (
+                              <li key={i}>{step}</li>
+                            ))}
+                          </ol>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </motion.article>
                 );
               })}
             </div>
+          </section>
+        </motion.div>
+      </div>
 
-            <div className="pillar-balance-grid" style={{ marginTop: '12px' }}>
-              {pillarBalance.map((item) => (
+      {/* 3. Quick-Play Horizontal Shelf (Mobile) / 4-Col Visual Grid (Desktop) */}
+      {quickPlayModules.length > 0 && (
+        <section className="home-wsc-shelf-section" aria-label="Lanjut main cepat">
+          <div className="home-wsc-shelf-head">
+            <h2>Lanjut Main Cepat</h2>
+            <button type="button" className="text-action-btn" onClick={onOpenTabSimulasi}>
+              Semua 21 Modul ›
+            </button>
+          </div>
+          <div className="home-wsc-shelf-grid">
+            {quickPlayModules.map((mod) => (
+              <motion.button
+                key={mod.key}
+                type="button"
+                className="home-wsc-shelf-card"
+                style={{ ['--tile-tint' as string]: mod.surfaceTint }}
+                whileTap={{ scale: 0.96 }}
+                onClick={() => onOpenSimulation(mod.key)}
+              >
+                <div className="home-wsc-shelf-thumb">
+                  <SimulationIcon moduleKey={mod.key} size={42} />
+                </div>
+                <div>
+                  <strong>{mod.title}</strong>
+                  <span>{mod.goalLabel}</span>
+                </div>
+              </motion.button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 4. Secondary 2-Col Bento: Smart Insights + Routine & 4-Pillar Balance */}
+      <div className="home-wsc-secondary-grid">
+        <section className="ed-card home-insight-card">
+          <div className="insight-headline-row">
+            <strong>{insights.headline}</strong>
+            <button type="button" className="text-action-btn" onClick={onOpenTabCatatan}>
+              Analisa &amp; KPSP →
+            </button>
+          </div>
+          <div className="insight-pills-row">
+            {insights.cards.slice(0, 2).map((card) => (
+              <motion.button
+                key={card.id}
+                type="button"
+                whileTap={{ scale: 0.97 }}
+                className={`insight-chip tone-${card.tone}`}
+                onClick={onOpenTabCatatan}
+              >
+                <span>{card.title}</span>
+              </motion.button>
+            ))}
+          </div>
+        </section>
+
+        <section className="ed-card">
+          <div className="section-head-compact">
+            <h2>Rutinitas &amp; 4 Pilar</h2>
+            <div className="hero-badges-row">
+              <motion.button
+                type="button"
+                className="btn-outline small"
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setShareOpen(true)}
+              >
+                <Share2 size={13} /> Kartu WA
+              </motion.button>
+              <button type="button" className="text-action-btn" onClick={onOpenTabCatatan}>
+                Milestone {milestoneDone}/{phaseMilestones.length} →
+              </button>
+            </div>
+          </div>
+
+          <div className="routine-grid">
+            {routines.map((item) => {
+              const done = doneRoutines.includes(item.id);
+              return (
+                <motion.button
+                  key={item.id}
+                  type="button"
+                  whileTap={{ scale: 0.96 }}
+                  className={`routine-chip-card ${done ? 'is-done' : ''}`}
+                  onClick={() => {
+                    triggerHaptic('tap');
+                    onToggleRoutine(item.id);
+                  }}
+                  aria-pressed={done}
+                >
+                  <span className="routine-slot">{ROUTINE_SLOT_LABELS[item.slot]}</span>
+                  <strong>{item.title}</strong>
+                  <span className="routine-check">{done ? '✓' : '○'}</span>
+                </motion.button>
+              );
+            })}
+          </div>
+
+          <div className="pillar-balance-grid" style={{ marginTop: '12px' }}>
+            {pillarBalance.map((item) => {
+              const shortLabel =
+                item.pillar === 'motor-halus'
+                  ? 'M. Halus'
+                  : item.pillar === 'motor-kasar'
+                    ? 'M. Kasar'
+                    : PILLAR_LABELS[item.pillar].split(' ')[0];
+              return (
                 <div key={item.pillar} className="pillar-mini-tile">
                   <div className="pillar-mini-top">
                     <PillarIcon pillar={item.pillar} size={15} />
-                    <span>{PILLAR_LABELS[item.pillar].split(' ')[0]}</span>
+                    <span>{shortLabel}</span>
                     <strong className="tabular">{item.percent}%</strong>
                   </div>
                   <div className="linear-track thin" aria-hidden="true">
@@ -472,10 +537,10 @@ export function StimulasiTab({
                     />
                   </div>
                 </div>
-              ))}
-            </div>
-          </section>
-        </motion.div>
+              );
+            })}
+          </div>
+        </section>
       </div>
 
       <ShareCardModal

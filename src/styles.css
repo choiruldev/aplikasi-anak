@@ -1,33 +1,37 @@
 :root {
-  --ground: #fafaf8;
-  --surface: #ffffff;
-  --surface-tint: #eff3ee;
-  --ink: #182421;
-  --ink-muted: #5e6a65;
-  --border: #eae6dd;
-  --line: #eae6dd;
-  --accent: #2b6e4f;
-  --sage: #2b6e4f;
-  --sage-soft: #e6f4ec;
-  --accent-lip: #1d5139;
-  --amber: #e89f1c;
-  --font-display: 'Fredoka', system-ui, -apple-system, sans-serif;
-  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --ground: #f6f2ea;
+  --surface: #fffdf9;
+  --surface-tint: #ece6da;
+  --ink: #1c1917;
+  --ink-muted: #6e655d;
+  --border: rgba(28, 25, 23, 0.08);
+  --line: rgba(28, 25, 23, 0.09);
+  --accent: #e05a3f;
+  --accent-lip: #b33c25;
+  --accent-soft: #fdebe6;
+  --sage: #1b7a57;
+  --sage-soft: #e4f4ec;
+  --amber: #d97706;
+  --amber-soft: #fef3dc;
+  --font-display: 'Fredoka', ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, sans-serif;
+  --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
 }
 
 html[data-theme='night'] {
-  --ground: #121815;
-  --surface: #1b2420;
-  --surface-tint: #232f2a;
-  --ink: #ecf2ee;
-  --ink-muted: #a6b7ae;
-  --border: #2c3b34;
-  --line: #2c3b34;
-  --accent: #49a578;
-  --sage: #49a578;
-  --sage-soft: #1f3c2f;
-  --accent-lip: #2b6e4f;
-  --amber: #f7b731;
+  --ground: #111417;
+  --surface: #191e24;
+  --surface-tint: #222830;
+  --ink: #f3f4f6;
+  --ink-muted: #9ca3af;
+  --border: rgba(255, 255, 255, 0.08);
+  --line: rgba(255, 255, 255, 0.09);
+  --accent: #f07156;
+  --accent-lip: #b94e37;
+  --accent-soft: rgba(240, 113, 86, 0.16);
+  --sage: #34d399;
+  --sage-soft: rgba(52, 211, 153, 0.14);
+  --amber: #fbbf24;
+  --amber-soft: rgba(251, 191, 36, 0.14);
 }
 
 *,
@@ -9037,4 +9041,1154 @@ html[data-theme='night'] .drawer-section {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* ==========================================================================
+   CILUKBA v6 — WARM SPATIAL CRAFT (Hybrid: Opsi 1 + 2 + 4 + 9)
+   Anti-Slop Tonal Surfaces · Apple HIG 2026 Liquid Glass Nav · Chunky Tactile
+   ========================================================================== */
+
+body {
+  background-color: var(--ground);
+  color: var(--ink);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* 1. App Shell: Split-View Sidebar on Desktop (>= 960px), Clean Native App on Mobile */
+.companion-shell {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--ground);
+}
+
+/* Mobile-only clean top header (hidden on Desktop where Split Sidebar takes over) */
+.companion-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 10px;
+  background: rgba(246, 242, 234, 0.84);
+  backdrop-filter: blur(18px) saturate(1.3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  border-bottom: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+html[data-theme='night'] .companion-topbar {
+  background: rgba(17, 20, 23, 0.84);
+}
+
+.companion-topbar .desktop-nav {
+  display: none;
+}
+
+/* Frosted Translucent Split Sidebar (Desktop >= 960px ONLY) */
+.spatial-sidebar {
+  display: none;
+}
+
+.spatial-content-column {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.companion-main {
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 8px 16px calc(110px + env(safe-area-inset-bottom, 0px));
+  flex: 1;
+}
+
+@media (min-width: 960px) {
+  .companion-shell {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .companion-topbar {
+    display: none;
+  }
+
+  .spatial-sidebar {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    width: 248px;
+    flex-shrink: 0;
+    padding: 24px 16px 20px;
+    background: rgba(236, 230, 218, 0.62);
+    backdrop-filter: blur(22px) saturate(1.35);
+    -webkit-backdrop-filter: blur(22px) saturate(1.35);
+    border-right: 1px solid var(--border);
+    z-index: 30;
+  }
+
+  html[data-theme='night'] .spatial-sidebar {
+    background: rgba(25, 30, 36, 0.72);
+  }
+
+  .spatial-sidebar-top {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .spatial-brand-row {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 0 8px;
+  }
+
+  .spatial-brand-name {
+    font-family: var(--font-display);
+    font-size: 1.38rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    line-height: 1.05;
+  }
+
+  .spatial-brand-sub {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+    margin-top: 2px;
+  }
+
+  .spatial-nav-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .spatial-nav-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 16px;
+    border: none;
+    background: transparent;
+    color: var(--ink-muted);
+    font-family: var(--font-body);
+    font-size: 0.88rem;
+    font-weight: 700;
+    text-align: left;
+    transition: color 0.16s ease, background-color 0.16s ease;
+  }
+
+  .spatial-nav-btn:hover {
+    color: var(--ink);
+    background: rgba(255, 253, 249, 0.45);
+  }
+
+  html[data-theme='night'] .spatial-nav-btn:hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .spatial-nav-btn.is-active {
+    color: var(--ink);
+  }
+
+  .spatial-nav-active-bg {
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: 0 4px 14px -4px rgba(28, 25, 23, 0.09);
+    z-index: 0;
+  }
+
+  html[data-theme='night'] .spatial-nav-active-bg {
+    box-shadow: 0 4px 16px -4px rgba(0, 0, 0, 0.35);
+  }
+
+  .spatial-nav-inner {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+
+  .spatial-nav-btn.is-active svg {
+    color: var(--accent);
+  }
+
+  .spatial-sidebar-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .spatial-sidebar-profile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 18px;
+    border: none;
+    background: var(--surface);
+    text-align: left;
+    transition: transform 0.14s ease, box-shadow 0.14s ease;
+    box-shadow: 0 2px 8px rgba(28, 25, 23, 0.05);
+  }
+
+  .spatial-sidebar-profile:hover {
+    transform: translateY(-1px);
+  }
+
+  .spatial-profile-meta {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .spatial-profile-meta strong {
+    display: block;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .spatial-profile-meta span {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+
+  .spatial-sidebar-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .spatial-theme-btn {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 9px 12px;
+    border-radius: 14px;
+    border: none;
+    background: rgba(255, 253, 249, 0.55);
+    color: var(--ink-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+
+  html[data-theme='night'] .spatial-theme-btn {
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .spatial-theme-btn:hover {
+    color: var(--ink);
+    background: var(--surface);
+  }
+
+  .companion-main {
+    max-width: 1120px;
+    padding: 28px 34px 48px;
+  }
+
+  .mobile-bottom-nav {
+    display: none !important;
+  }
+}
+
+/* 2. Apple HIG 2026 Floating Liquid Glass Pill Tab Bar (Mobile ONLY) */
+@media (max-width: 959px) {
+  .mobile-bottom-nav {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 6px;
+    border-radius: 999px;
+    background: rgba(255, 253, 249, 0.76);
+    backdrop-filter: blur(24px) saturate(1.45);
+    -webkit-backdrop-filter: blur(24px) saturate(1.45);
+    border: 1px solid rgba(255, 255, 255, 0.82);
+    box-shadow: 0 12px 32px -8px rgba(28, 25, 23, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
+    z-index: 40;
+  }
+
+  html[data-theme='night'] .mobile-bottom-nav {
+    background: rgba(25, 30, 36, 0.78);
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 14px 34px -8px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .mobile-bottom-nav {
+      background: var(--surface);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+  }
+
+  .bottom-nav-btn {
+    min-height: 48px;
+    padding: 6px 4px;
+    border-radius: 999px;
+    color: var(--ink-muted);
+  }
+
+  .bottom-nav-btn.is-active {
+    color: var(--accent);
+  }
+
+  .mobile-nav-active-pill-bg {
+    border-radius: 999px;
+    background: var(--accent-soft);
+  }
+
+  .mobile-nav-btn-content {
+    gap: 2px;
+    font-size: 0.68rem;
+    font-weight: 700;
+  }
+}
+
+/* 3. Anti-Slop Surface Upgrade: Tonal Depth Instead of Border Soup */
+.ed-card {
+  background: var(--surface);
+  border: none;
+  border-radius: 26px;
+  box-shadow: 0 2px 10px -2px rgba(28, 25, 23, 0.045);
+}
+
+html[data-theme='night'] .ed-card {
+  box-shadow: 0 2px 14px -2px rgba(0, 0, 0, 0.28);
+}
+
+.profile-chip,
+.icon-circle-btn {
+  background: var(--surface);
+  border: none;
+  box-shadow: 0 2px 8px rgba(28, 25, 23, 0.06);
+}
+
+/* Chunky 3D Tactile Primary CTA (Opsi 4 — Stable Layout Bounds!) */
+.btn-primary-calm {
+  background: var(--accent);
+  color: #ffffff;
+  border: none;
+  border-radius: 16px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  box-shadow: 0 4px 0 var(--accent-lip);
+  transition: transform 90ms ease, box-shadow 90ms ease, filter 120ms ease;
+}
+
+.btn-primary-calm:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+.btn-primary-calm:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--accent-lip);
+}
+
+.btn-outline {
+  background: var(--surface-tint);
+  color: var(--ink);
+  border: none;
+  border-radius: 14px;
+  font-weight: 700;
+}
+
+.btn-outline:hover {
+  filter: brightness(0.97);
+}
+
+html[data-theme='night'] .btn-outline:hover {
+  filter: brightness(1.1);
+}
+
+.pill-btn {
+  background: var(--surface-tint);
+  border: none;
+  color: var(--ink-muted);
+  font-weight: 700;
+}
+
+.pill-btn.is-active {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.pill-badge {
+  background: var(--surface-tint);
+  color: var(--ink);
+  border: none;
+}
+
+.text-action-btn {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* 4. Beranda — Warm Spatial Craft 12-Col Bento (Opsi 1 + 2 + 4 + 9) */
+.home-wsc-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.home-wsc-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.home-wsc-greeting-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.home-wsc-greeting-text {
+  min-width: 0;
+}
+
+.home-wsc-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 2px;
+}
+
+.home-wsc-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 2.5vw, 1.95rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  color: var(--ink);
+}
+
+.home-wsc-subbtn {
+  margin-top: 4px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.home-wsc-subbtn:hover {
+  color: var(--ink);
+}
+
+/* Segmented Warm Tonal Age-Phase Selector */
+.home-wsc-phase-track {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface-tint);
+  overflow-x: auto;
+  max-width: 100%;
+  scrollbar-width: none;
+}
+
+.home-wsc-phase-track::-webkit-scrollbar {
+  display: none;
+}
+
+.home-wsc-phase-btn {
+  position: relative;
+  border: none;
+  background: transparent;
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: color 0.16s ease;
+}
+
+.home-wsc-phase-btn.is-active {
+  color: var(--ink);
+}
+
+.home-wsc-phase-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 2px 8px rgba(28, 25, 23, 0.08);
+  z-index: 0;
+}
+
+.home-wsc-phase-label {
+  position: relative;
+  z-index: 1;
+}
+
+/* Primary 12-Col Bento Grid (7 Cols Storybook Hero + 5 Cols Metrics & Daily Quest) */
+.home-wsc-bento {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+@media (min-width: 820px) {
+  .home-wsc-bento {
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+    gap: 20px;
+  }
+}
+
+/* Left Hero: Full-Bleed Illustrated Storybook Card */
+.home-wsc-story-hero {
+  background: var(--surface);
+  border-radius: 28px;
+  overflow: hidden;
+  box-shadow: 0 4px 18px -4px rgba(28, 25, 23, 0.07);
+  display: flex;
+  flex-direction: column;
+}
+
+.home-wsc-story-stage {
+  position: relative;
+  min-height: 178px;
+  background: #fcefd9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 20px;
+}
+
+html[data-theme='night'] .home-wsc-story-stage {
+  background: #1d2622;
+}
+
+.home-wsc-story-bg-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.home-wsc-story-badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 253, 249, 0.92);
+  color: #1c1917;
+  font-size: 0.72rem;
+  font-weight: 700;
+  box-shadow: 0 2px 10px rgba(28, 25, 23, 0.08);
+}
+
+html[data-theme='night'] .home-wsc-story-badge {
+  background: rgba(17, 20, 23, 0.82);
+  color: #f3f4f6;
+}
+
+.home-wsc-story-art {
+  position: relative;
+  z-index: 2;
+  width: 96px;
+  height: 96px;
+  border-radius: 28px;
+  background: rgba(255, 253, 249, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 14px 28px -8px rgba(28, 25, 23, 0.16);
+}
+
+html[data-theme='night'] .home-wsc-story-art {
+  background: rgba(25, 30, 36, 0.92);
+}
+
+.home-wsc-story-footer {
+  padding: 18px 20px 20px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.home-wsc-story-copy {
+  min-width: 0;
+}
+
+.home-wsc-story-copy h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.32rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.18;
+}
+
+.home-wsc-story-copy p {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+
+.home-wsc-play-cta {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 12px 20px;
+  font-size: 0.88rem;
+}
+
+@media (max-width: 520px) {
+  .home-wsc-story-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .home-wsc-play-cta {
+    justify-content: center;
+    width: 100%;
+  }
+}
+
+/* Right Stack: 2 Japanese Bento Ribbon Widgets + Tonal Daily Quest */
+.home-wsc-right {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.home-wsc-metrics-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.home-wsc-ribbon-card {
+  position: relative;
+  border: none;
+  text-align: left;
+  background: var(--surface);
+  border-radius: 22px;
+  overflow: hidden;
+  padding: 0;
+  box-shadow: 0 2px 10px -2px rgba(28, 25, 23, 0.05);
+  transition: transform 0.14s ease;
+}
+
+.home-wsc-ribbon-card:hover {
+  transform: translateY(-2px);
+}
+
+.home-wsc-ribbon-bar {
+  height: 4px;
+  width: 100%;
+}
+
+.home-wsc-ribbon-bar.is-health {
+  background: var(--sage);
+}
+
+.home-wsc-ribbon-bar.is-amber {
+  background: var(--amber);
+}
+
+.home-wsc-ribbon-body {
+  padding: 13px 15px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.home-wsc-ribbon-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.home-wsc-ribbon-value {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.15;
+}
+
+.home-wsc-ribbon-sub {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--sage);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.home-wsc-ribbon-sub.is-amber {
+  color: var(--amber);
+}
+
+/* Tonal Daily Quest Block (Zero outer border, crisp inner butter-paper rows) */
+.home-wsc-quest-box {
+  background: var(--surface-tint);
+  border-radius: 24px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.home-wsc-quest-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.home-wsc-quest-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.home-wsc-quest-progress {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.home-wsc-quest-box .mission-row-card {
+  background: var(--surface);
+  border: none;
+  border-radius: 18px;
+  padding: 10px 12px;
+  box-shadow: 0 1px 4px rgba(28, 25, 23, 0.04);
+}
+
+.home-wsc-quest-box .mission-row-card.is-done {
+  opacity: 0.76;
+}
+
+.home-wsc-quest-box .mission-check-circle {
+  background: var(--surface-tint);
+  border: none;
+  color: transparent;
+}
+
+.home-wsc-quest-box .mission-check-circle.is-done {
+  background: var(--sage);
+  color: #ffffff;
+}
+
+.home-wsc-quest-box .mission-pillar-badge {
+  display: none;
+}
+
+/* Quick-Play Shelf (Horizontal Snap on Mobile, 4-Col Grid on Desktop) */
+.home-wsc-shelf-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.home-wsc-shelf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.home-wsc-shelf-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.home-wsc-shelf-grid {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+
+.home-wsc-shelf-grid::-webkit-scrollbar {
+  display: none;
+}
+
+.home-wsc-shelf-card {
+  flex: 0 0 156px;
+  scroll-snap-align: start;
+  border: none;
+  text-align: left;
+  background: var(--surface);
+  border-radius: 22px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 2px 10px -2px rgba(28, 25, 23, 0.05);
+  transition: transform 0.14s ease;
+}
+
+.home-wsc-shelf-card:hover {
+  transform: translateY(-2px);
+}
+
+.home-wsc-shelf-thumb {
+  height: 76px;
+  border-radius: 16px;
+  background: var(--tile-tint, var(--surface-tint));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+html[data-theme='night'] .home-wsc-shelf-thumb {
+  background: var(--surface-tint);
+}
+
+.home-wsc-shelf-card strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.home-wsc-shelf-card span {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+@media (min-width: 720px) {
+  .home-wsc-shelf-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    overflow: visible;
+  }
+
+  .home-wsc-shelf-card {
+    flex: auto;
+  }
+}
+
+/* Secondary 2-Col Bento: Insights + Routine & Balance */
+.home-wsc-secondary-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (min-width: 820px) {
+  .home-wsc-secondary-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 18px;
+  }
+}
+
+.home-wsc-secondary-grid .routine-chip-card {
+  background: var(--surface-tint);
+  border: none;
+  border-radius: 16px;
+}
+
+.home-wsc-secondary-grid .routine-chip-card.is-done {
+  background: var(--sage-soft);
+}
+
+.home-wsc-secondary-grid .pillar-mini-tile {
+  background: var(--surface-tint);
+  border: none;
+  border-radius: 16px;
+  padding: 10px 12px;
+}
+
+/* 5. SimulasiTab (Ruang Main 21 Game) — Clean Header + Ribbon Cards */
+.sim-wsc-header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sim-wsc-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sim-wsc-title-row h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 2.4vw, 1.85rem);
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+
+.sim-wsc-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sim-wsc-segment {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface-tint);
+  gap: 2px;
+}
+
+.sim-wsc-seg-btn {
+  border: none;
+  background: transparent;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sim-wsc-seg-btn.is-active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 2px 8px rgba(28, 25, 23, 0.08);
+}
+
+.sim-wsc-pillar-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.sim-wsc-pillar-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.sim-wsc-pillar-strip .pill-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.sim-tile-card {
+  position: relative;
+  background: var(--surface);
+  border: none;
+  border-radius: 24px;
+  overflow: hidden;
+  padding: 18px 16px 16px;
+  box-shadow: 0 3px 14px -4px rgba(28, 25, 23, 0.06);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.sim-tile-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--tile-accent, var(--accent));
+}
+
+.sim-tile-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px -8px rgba(28, 25, 23, 0.11);
+}
+
+html[data-theme='night'] .sim-tile-card {
+  box-shadow: 0 4px 16px -4px rgba(0, 0, 0, 0.35);
+}
+
+.sim-tile-artwork {
+  height: 76px;
+  border-radius: 16px;
+  background: var(--tile-tint, var(--surface-tint));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+  position: relative;
+}
+
+html[data-theme='night'] .sim-tile-artwork {
+  background: var(--surface-tint);
+}
+
+.sim-tile-artwork .fav-icon-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: rgba(255, 253, 249, 0.88);
+  border: none;
+}
+
+html[data-theme='night'] .sim-tile-artwork .fav-icon-btn {
+  background: rgba(17, 20, 23, 0.72);
+}
+
+.spotlight-tile {
+  background: var(--surface);
+  border: none;
+  border-radius: 20px;
+  box-shadow: 0 2px 10px -2px rgba(28, 25, 23, 0.05);
+}
+
+/* 6. Clean Public Trust Footer */
+.public-trust-footer {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--ink-muted);
+}
+
+/* 7. Keep In-Game Focus Shell Clean & Consistent */
+.focus-shell {
+  background: var(--ground);
+}
+
+.focus-topbar {
+  background: rgba(255, 253, 249, 0.85);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--border);
+}
+
+html[data-theme='night'] .focus-topbar {
+  background: rgba(25, 30, 36, 0.85);
+}
+
+/* 8. Visual QA Micro-Polishes (Mobile Wrap, Scroll Fade Hints, Analisa Segment Harmony) */
+.insight-headline-row {
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.insight-headline-row .text-action-btn,
+.home-wsc-secondary-grid .text-action-btn,
+.home-wsc-secondary-grid .btn-outline.small {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.home-wsc-secondary-grid .section-head-compact {
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.home-wsc-secondary-grid .hero-badges-row {
+  flex-wrap: nowrap;
+  gap: 10px;
+}
+
+.catatan-subtabs,
+.sub-nav-scroll {
+  background: var(--surface-tint);
+  border: none;
+  border-radius: 18px;
+  padding: 4px;
+}
+
+.catatan-subtabs .pill-btn.is-active,
+.sub-nav-scroll .pill-btn.is-active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 2px 8px rgba(28, 25, 23, 0.08);
+}
+
+@media (max-width: 640px) {
+  .home-wsc-phase-track,
+  .sim-wsc-pillar-strip,
+  .catatan-subtabs,
+  .sub-nav-scroll {
+    padding-right: 22px;
+    -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+  }
+
+  .section-head-compact {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+.bottom-nav-btn:focus:not(:focus-visible),
+.spatial-nav-btn:focus:not(:focus-visible) {
+  outline: none;
 }

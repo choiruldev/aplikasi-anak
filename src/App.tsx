@@ -169,6 +169,10 @@ export function App(): JSX.Element {
   }, [settings.soundEnabled, settings.voiceEnabled, settings.nightMode]);
 
   useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [activeTab]);
+
+  useEffect(() => {
     if (activeSimulation === 'baby-soother' || activeSimulation === 'motor') {
       return;
     }
@@ -494,7 +498,7 @@ export function App(): JSX.Element {
   const toasterEl = (
     <Toaster
       position="bottom-center"
-      offset={76}
+      offset={88}
       theme={settings.nightMode ? 'dark' : 'light'}
       richColors
       closeButton
@@ -543,68 +547,110 @@ export function App(): JSX.Element {
     <MotionConfig reducedMotion="user">
       {toasterEl}
       <div className="companion-shell">
-        <header className="companion-topbar">
-          <div className="brand-title-wrap">
-            <BrandMark size={36} />
-            <div className="brand-text-block">
-              <span className="brand-name">Cilukba</span>
+        {/* Desktop Split-View Frosted Sidebar (>= 960px) */}
+        <aside className="spatial-sidebar" aria-label="Navigasi desktop">
+          <div className="spatial-sidebar-top">
+            <div className="spatial-brand-row">
+              <BrandMark size={38} />
+              <div>
+                <span className="spatial-brand-name">Cilukba</span>
+                <span className="spatial-brand-sub">Tumbuh &amp; Main</span>
+              </div>
             </div>
+
+            <nav className="spatial-nav-list" aria-label="Menu utama">
+              {TAB_ITEMS.map((item) => {
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`spatial-nav-btn ${active ? 'is-active' : ''}`}
+                    onClick={() => setActiveTab(item.id)}
+                    aria-current={active ? 'page' : undefined}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="spatial-sidebar-active-bg"
+                        className="spatial-nav-active-bg"
+                        transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="spatial-nav-inner">
+                      {renderNavIcon(item.id)}
+                      <span>{item.label}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
           </div>
 
-          <nav className="desktop-nav" aria-label="Navigasi utama">
-            {TAB_ITEMS.map((item) => {
-              const active = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`desktop-nav-btn ${active ? 'is-active' : ''}`}
-                  onClick={() => setActiveTab(item.id)}
-                  aria-current={active ? 'page' : undefined}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="desktop-nav-active-pill"
-                      className="nav-active-pill-bg"
-                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span className="nav-btn-content">
-                    {renderNavIcon(item.id)}
-                    <span>{item.label}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="topbar-right-group">
-            <motion.button
+          <div className="spatial-sidebar-footer">
+            <button
               type="button"
-              whileTap={{ scale: 0.9 }}
-              className={`icon-circle-btn ${settings.nightMode ? 'is-active' : ''}`}
-              onClick={() => handleUpdateSettings({ ...settings, nightMode: !settings.nightMode })}
-              aria-label={settings.nightMode ? 'Matikan mode malam' : 'Nyalakan mode malam'}
-              title={settings.nightMode ? 'Mode Terang' : 'Mode Malam'}
-            >
-              {settings.nightMode ? <Sun size={16} strokeWidth={2.2} /> : <Moon size={16} strokeWidth={2.2} />}
-            </motion.button>
-
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.96 }}
-              className="profile-chip"
+              className="spatial-sidebar-profile"
               onClick={() => setParentOpen(true)}
               aria-label="Buka profil anak dan pengaturan"
             >
-              <AvatarIcon avatarId={avatarId} size={22} />
-              <span>{profileChipLabel}</span>
-            </motion.button>
-          </div>
-        </header>
+              <AvatarIcon avatarId={avatarId} size={34} />
+              <div className="spatial-profile-meta">
+                <strong>{displayChildName}</strong>
+                <span>{ageInfo ? ageInfo.label : activePhase.shortLabel}</span>
+              </div>
+            </button>
 
-        <main className="companion-main">
+            <div className="spatial-sidebar-tools">
+              <button
+                type="button"
+                className="spatial-theme-btn"
+                onClick={() => handleUpdateSettings({ ...settings, nightMode: !settings.nightMode })}
+                aria-label={settings.nightMode ? 'Aktifkan mode terang' : 'Aktifkan mode malam'}
+              >
+                {settings.nightMode ? <Sun size={15} strokeWidth={2.2} /> : <Moon size={15} strokeWidth={2.2} />}
+                <span>{settings.nightMode ? 'Mode Siang' : 'Mode Malam'}</span>
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <div className="spatial-content-column">
+          {/* Mobile Clean Sticky Header (< 960px) */}
+          <header className="companion-topbar">
+            <div className="brand-title-wrap">
+              <BrandMark size={34} />
+              <div className="brand-text-block">
+                <span className="brand-name">Cilukba</span>
+              </div>
+            </div>
+
+            <div className="topbar-right-group">
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.9 }}
+                className={`icon-circle-btn ${settings.nightMode ? 'is-active' : ''}`}
+                onClick={() => handleUpdateSettings({ ...settings, nightMode: !settings.nightMode })}
+                aria-label={settings.nightMode ? 'Matikan mode malam' : 'Nyalakan mode malam'}
+                title={settings.nightMode ? 'Mode Terang' : 'Mode Malam'}
+              >
+                {settings.nightMode ? <Sun size={16} strokeWidth={2.2} /> : <Moon size={16} strokeWidth={2.2} />}
+              </motion.button>
+
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.96 }}
+                className="profile-chip"
+                onClick={() => setParentOpen(true)}
+                aria-label="Buka profil anak dan pengaturan"
+              >
+                <AvatarIcon avatarId={avatarId} size={22} />
+                <span>{profileChipLabel}</span>
+              </motion.button>
+            </div>
+          </header>
+
+          <main className="companion-main">
           {isOffline && (
             <div className="offline-status-bar" role="status">
               Mode Offline aktif — seluruh catatan &amp; 21 permainan tetap berjalan lancar.
@@ -644,6 +690,8 @@ export function App(): JSX.Element {
                   onOpenSimulation={handleLaunchSimulation}
                   onOpenProfile={() => setParentOpen(true)}
                   onOpenTabCatatan={() => setActiveTab('catatan')}
+                  onOpenTabSimulasi={() => setActiveTab('simulasi')}
+                  onOpenStickerAlbum={() => setAlbumOpen(true)}
                 />
               )}
 
@@ -787,6 +835,7 @@ export function App(): JSX.Element {
             </div>
           </footer>
         </main>
+        </div>
 
         <nav className="mobile-bottom-nav" aria-label="Navigasi seluler">
           {TAB_ITEMS.map((item) => {
