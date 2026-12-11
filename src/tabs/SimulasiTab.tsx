@@ -127,60 +127,62 @@ export function SimulasiTab({
           </button>
         </div>
 
-        <div className="sim-wsc-controls-row">
-          <div className="sim-wsc-segment" role="group" aria-label="Filter usia">
+        <div className="sim-wsc-toolbar">
+          <div className="sim-wsc-controls-row">
+            <div className="sim-wsc-segment" role="group" aria-label="Filter usia">
+              <button
+                type="button"
+                className={`sim-wsc-seg-btn ${onlyAgeMatch ? 'is-active' : ''}`}
+                onClick={() => {
+                  setOnlyAgeMatch(true);
+                  persistFilters({ onlyAgeMatch: true, onlyFavorites, pillarFilter });
+                }}
+              >
+                Usia {phaseMeta?.shortLabel}
+              </button>
+              <button
+                type="button"
+                className={`sim-wsc-seg-btn ${!onlyAgeMatch ? 'is-active' : ''}`}
+                onClick={() => {
+                  setOnlyAgeMatch(false);
+                  persistFilters({ onlyAgeMatch: false, onlyFavorites, pillarFilter });
+                }}
+              >
+                Semua (21)
+              </button>
+            </div>
+
             <button
               type="button"
-              className={`sim-wsc-seg-btn ${onlyAgeMatch ? 'is-active' : ''}`}
+              className={`pill-btn small ${onlyFavorites ? 'is-active' : ''}`}
               onClick={() => {
-                setOnlyAgeMatch(true);
-                persistFilters({ onlyAgeMatch: true, onlyFavorites, pillarFilter });
+                const nextVal = !onlyFavorites;
+                setOnlyFavorites(nextVal);
+                persistFilters({ onlyAgeMatch, onlyFavorites: nextVal, pillarFilter });
               }}
             >
-              Usia {phaseMeta?.shortLabel}
-            </button>
-            <button
-              type="button"
-              className={`sim-wsc-seg-btn ${!onlyAgeMatch ? 'is-active' : ''}`}
-              onClick={() => {
-                setOnlyAgeMatch(false);
-                persistFilters({ onlyAgeMatch: false, onlyFavorites, pillarFilter });
-              }}
-            >
-              Semua (21)
+              <HeartIcon size={13} filled={onlyFavorites} /> Favorit ({favoriteModules.length})
             </button>
           </div>
 
-          <button
-            type="button"
-            className={`pill-btn small ${onlyFavorites ? 'is-active' : ''}`}
-            onClick={() => {
-              const nextVal = !onlyFavorites;
-              setOnlyFavorites(nextVal);
-              persistFilters({ onlyAgeMatch, onlyFavorites: nextVal, pillarFilter });
-            }}
-          >
-            <HeartIcon size={13} filled={onlyFavorites} /> Favorit ({favoriteModules.length})
-          </button>
-        </div>
-
-        <div className="sim-wsc-pillar-strip" role="tablist" aria-label="Filter aspek">
-          {PILLAR_FILTERS.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              role="tab"
-              aria-selected={pillarFilter === f.id}
-              className={`pill-btn small ${pillarFilter === f.id ? 'is-active' : ''}`}
-              onClick={() => {
-                setPillarFilter(f.id);
-                persistFilters({ onlyAgeMatch, onlyFavorites, pillarFilter: f.id });
-              }}
-            >
-              {f.id !== 'all' && <PillarIcon pillar={f.id} size={13} />}
-              {f.label}
-            </button>
-          ))}
+          <div className="sim-wsc-pillar-strip" role="tablist" aria-label="Filter aspek">
+            {PILLAR_FILTERS.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                role="tab"
+                aria-selected={pillarFilter === f.id}
+                className={`pill-btn small ${pillarFilter === f.id ? 'is-active' : ''}`}
+                onClick={() => {
+                  setPillarFilter(f.id);
+                  persistFilters({ onlyAgeMatch, onlyFavorites, pillarFilter: f.id });
+                }}
+              >
+                {f.id !== 'all' && <PillarIcon pillar={f.id} size={13} />}
+                {f.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {isGameTimeUp && (
@@ -242,8 +244,16 @@ export function SimulasiTab({
                     ['--tile-accent' as string]: PILLAR_ACCENT[mod.pillar]
                   }}
                 >
-                  <div className="sim-tile-artwork">
-                    <SimulationIcon moduleKey={mod.key} size={46} />
+                  <div className="sim-tile-head">
+                    <div className="sim-tile-icon-box">
+                      <SimulationIcon moduleKey={mod.key} size={34} />
+                    </div>
+                    <div className="sim-tile-head-copy">
+                      <h3>{mod.title}</h3>
+                      <span className="sim-age-tag">
+                        {mod.ageTag}{count > 0 ? ` · ×${count}` : ''}
+                      </span>
+                    </div>
                     <button
                       type="button"
                       className={`fav-icon-btn ${isFav ? 'is-fav' : ''}`}
@@ -253,12 +263,9 @@ export function SimulasiTab({
                       <HeartIcon size={15} filled={isFav} />
                     </button>
                   </div>
-                  <h3>{mod.title}</h3>
                   <p className="sim-tile-sub">{mod.subtitle}</p>
                   <div className="sim-tile-bottom">
-                    <span className="sim-age-tag">
-                      {mod.ageTag}{count > 0 ? ` · ×${count}` : ''}
-                    </span>
+                    <span className="sim-goal-tag">{mod.goalLabel}</span>
                     <button type="button" className="btn-primary-calm small" onClick={() => onLaunchSimulation(mod.key)}>
                       Buka
                     </button>
@@ -291,8 +298,16 @@ export function SimulasiTab({
                     ['--tile-accent' as string]: PILLAR_ACCENT[mod.pillar]
                   }}
                 >
-                  <div className="sim-tile-artwork">
-                    <SimulationIcon moduleKey={mod.key} size={46} />
+                  <div className="sim-tile-head">
+                    <div className="sim-tile-icon-box">
+                      <SimulationIcon moduleKey={mod.key} size={34} />
+                    </div>
+                    <div className="sim-tile-head-copy">
+                      <h3>{mod.title}</h3>
+                      <span className="sim-age-tag">
+                        {getMasteryBadge(count)} · {mod.ageTag}
+                      </span>
+                    </div>
                     <button
                       type="button"
                       className={`fav-icon-btn ${isFav ? 'is-fav' : ''}`}
@@ -303,13 +318,10 @@ export function SimulasiTab({
                     </button>
                   </div>
 
-                  <h3>{mod.title}</h3>
                   <p className="sim-tile-sub">{mod.subtitle}</p>
 
                   <div className="sim-tile-bottom">
-                    <span className="sim-age-tag">
-                      {getMasteryBadge(count)} · {mod.ageTag}
-                    </span>
+                    <span className="sim-goal-tag">{mod.goalLabel}</span>
                     <button
                       type="button"
                       className={locked ? 'btn-outline small' : 'btn-primary-calm small'}

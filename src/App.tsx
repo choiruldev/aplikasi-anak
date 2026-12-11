@@ -134,6 +134,7 @@ export function App(): JSX.Element {
 
   const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
   const [isIos, setIsIos] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const [isOffline, setIsOffline] = useState(() =>
     typeof navigator !== 'undefined' ? !navigator.onLine : false
   );
@@ -170,7 +171,18 @@ export function App(): JSX.Element {
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
+    setIsScrolled(false);
   }, [activeTab]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const next = window.scrollY > 26;
+      setIsScrolled((prev) => (prev === next ? prev : next));
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     if (activeSimulation === 'baby-soother' || activeSimulation === 'motor') {
@@ -547,37 +559,42 @@ export function App(): JSX.Element {
     <MotionConfig reducedMotion="user">
       {toasterEl}
       <div className="companion-shell">
-        {/* Desktop Split-View Frosted Sidebar (>= 960px) */}
-        <aside className="spatial-sidebar" aria-label="Navigasi desktop">
-          <div className="spatial-sidebar-top">
-            <div className="spatial-brand-row">
-              <BrandMark size={38} />
-              <div>
-                <span className="spatial-brand-name">Cilukba</span>
-                <span className="spatial-brand-sub">Tumbuh &amp; Main</span>
+        {/* Morphing Floating Liquid Glass Top Header (Shrinks smoothly on scroll!) */}
+        <div className={`floating-nav-shell ${isScrolled ? 'is-scrolled' : ''}`}>
+          <header className={`floating-nav-bar ${isScrolled ? 'is-scrolled' : ''}`}>
+            <button
+              type="button"
+              className="floating-brand-btn"
+              onClick={() => setActiveTab('stimulasi')}
+              aria-label="Cilukba Beranda"
+            >
+              <BrandMark size={isScrolled ? 30 : 34} />
+              <div className="floating-brand-copy">
+                <span className="brand-name">Cilukba</span>
+                <span className="floating-brand-sub">Tumbuh &amp; Main</span>
               </div>
-            </div>
+            </button>
 
-            <nav className="spatial-nav-list" aria-label="Menu utama">
+            <nav className="floating-desktop-nav" aria-label="Navigasi utama">
               {TAB_ITEMS.map((item) => {
                 const active = activeTab === item.id;
                 return (
                   <button
                     key={item.id}
                     type="button"
-                    className={`spatial-nav-btn ${active ? 'is-active' : ''}`}
+                    className={`floating-nav-btn ${active ? 'is-active' : ''}`}
                     onClick={() => setActiveTab(item.id)}
                     aria-current={active ? 'page' : undefined}
                   >
                     {active && (
                       <motion.span
-                        layoutId="spatial-sidebar-active-bg"
-                        className="spatial-nav-active-bg"
-                        transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                        layoutId="floating-nav-active-pill"
+                        className="floating-nav-active-bg"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                         aria-hidden="true"
                       />
                     )}
-                    <span className="spatial-nav-inner">
+                    <span className="floating-nav-inner">
                       {renderNavIcon(item.id)}
                       <span>{item.label}</span>
                     </span>
@@ -585,54 +602,15 @@ export function App(): JSX.Element {
                 );
               })}
             </nav>
-          </div>
 
-          <div className="spatial-sidebar-footer">
-            <button
-              type="button"
-              className="spatial-sidebar-profile"
-              onClick={() => setParentOpen(true)}
-              aria-label="Buka profil anak dan pengaturan"
-            >
-              <AvatarIcon avatarId={avatarId} size={34} />
-              <div className="spatial-profile-meta">
-                <strong>{displayChildName}</strong>
-                <span>{ageInfo ? ageInfo.label : activePhase.shortLabel}</span>
-              </div>
-            </button>
-
-            <div className="spatial-sidebar-tools">
-              <button
-                type="button"
-                className="spatial-theme-btn"
-                onClick={() => handleUpdateSettings({ ...settings, nightMode: !settings.nightMode })}
-                aria-label={settings.nightMode ? 'Aktifkan mode terang' : 'Aktifkan mode malam'}
-              >
-                {settings.nightMode ? <Sun size={15} strokeWidth={2.2} /> : <Moon size={15} strokeWidth={2.2} />}
-                <span>{settings.nightMode ? 'Mode Siang' : 'Mode Malam'}</span>
-              </button>
-            </div>
-          </div>
-        </aside>
-
-        <div className="spatial-content-column">
-          {/* Mobile Clean Sticky Header (< 960px) */}
-          <header className="companion-topbar">
-            <div className="brand-title-wrap">
-              <BrandMark size={34} />
-              <div className="brand-text-block">
-                <span className="brand-name">Cilukba</span>
-              </div>
-            </div>
-
-            <div className="topbar-right-group">
+            <div className="floating-right-group">
               <motion.button
                 type="button"
                 whileTap={{ scale: 0.9 }}
                 className={`icon-circle-btn ${settings.nightMode ? 'is-active' : ''}`}
                 onClick={() => handleUpdateSettings({ ...settings, nightMode: !settings.nightMode })}
                 aria-label={settings.nightMode ? 'Matikan mode malam' : 'Nyalakan mode malam'}
-                title={settings.nightMode ? 'Mode Terang' : 'Mode Malam'}
+                title={settings.nightMode ? 'Mode Siang' : 'Mode Malam'}
               >
                 {settings.nightMode ? <Sun size={16} strokeWidth={2.2} /> : <Moon size={16} strokeWidth={2.2} />}
               </motion.button>
@@ -640,17 +618,19 @@ export function App(): JSX.Element {
               <motion.button
                 type="button"
                 whileTap={{ scale: 0.96 }}
-                className="profile-chip"
+                className="profile-chip floating-profile-chip"
                 onClick={() => setParentOpen(true)}
                 aria-label="Buka profil anak dan pengaturan"
               >
                 <AvatarIcon avatarId={avatarId} size={22} />
-                <span>{profileChipLabel}</span>
+                <span className="floating-profile-full">{profileChipLabel}</span>
+                <span className="floating-profile-compact">{displayChildName}</span>
               </motion.button>
             </div>
           </header>
+        </div>
 
-          <main className="companion-main">
+        <main className="companion-main">
           {isOffline && (
             <div className="offline-status-bar" role="status">
               Mode Offline aktif — seluruh catatan &amp; 21 permainan tetap berjalan lancar.
@@ -835,7 +815,6 @@ export function App(): JSX.Element {
             </div>
           </footer>
         </main>
-        </div>
 
         <nav className="mobile-bottom-nav" aria-label="Navigasi seluler">
           {TAB_ITEMS.map((item) => {
