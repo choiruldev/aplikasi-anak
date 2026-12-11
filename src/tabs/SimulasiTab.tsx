@@ -16,9 +16,11 @@ import {
   type AgeBand,
   type StimulationPillar
 } from '../lib/development.ts';
+import type { ChildGender } from '../lib/storage.ts';
 
 interface Props {
   activeBand: AgeBand;
+  gender?: ChildGender;
   nightMode?: boolean;
   isGameTimeUp: boolean;
   stickersCount: number;
@@ -63,6 +65,7 @@ function readSavedFilters(): { onlyAgeMatch: boolean; onlyFavorites: boolean; pi
 
 export function SimulasiTab({
   activeBand,
+  gender = 'boy',
   nightMode = false,
   isGameTimeUp,
   stickersCount,
@@ -216,7 +219,7 @@ export function SimulasiTab({
                   onClick={() => onLaunchSimulation(mod.key)}
                 >
                   <div className="spotlight-pp-stage">
-                    <GameDiorama moduleKey={mod.key} variant="card" isNight={nightMode} />
+                    <GameDiorama moduleKey={mod.key} variant="card" isNight={nightMode} palette={gender === 'girl' ? 'lavender' : 'sky'} />
                   </div>
                   <div className="spotlight-pp-body">
                     <strong>{mod.title}</strong>
@@ -250,7 +253,7 @@ export function SimulasiTab({
                     className="sim-pp-stage"
                     onClick={() => onLaunchSimulation(mod.key)}
                   >
-                    <GameDiorama moduleKey={mod.key} variant="card" isNight={nightMode} />
+                    <GameDiorama moduleKey={mod.key} variant="card" isNight={nightMode} palette={gender === 'girl' ? 'lavender' : 'sky'} />
                     <span className="sim-pp-age-pill">
                       {mod.ageTag}{count > 0 ? ` · ×${count}` : ''}
                     </span>
@@ -309,7 +312,7 @@ export function SimulasiTab({
                       if (!locked) onLaunchSimulation(mod.key);
                     }}
                   >
-                    <GameDiorama moduleKey={mod.key} variant="card" isNight={nightMode} />
+                    <GameDiorama moduleKey={mod.key} variant="card" isNight={nightMode} palette={gender === 'girl' ? 'lavender' : 'sky'} />
                     <span className="sim-pp-age-pill">
                       {getMasteryBadge(count)} · {mod.ageTag}
                     </span>

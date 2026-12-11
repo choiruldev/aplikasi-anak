@@ -8,6 +8,7 @@
   --line: rgba(15, 30, 54, 0.09);
   --accent: #0284c7;
   --accent-lip: #0369a1;
+  --accent-ink: #ffffff;
   --accent-soft: #dff2fe;
   --sage: #10b981;
   --sage-soft: #e6f8f1;
@@ -27,11 +28,49 @@ html[data-theme='night'] {
   --line: rgba(167, 207, 255, 0.12);
   --accent: #38bdf8;
   --accent-lip: #0284c7;
+  --accent-ink: #0b162c;
   --accent-soft: rgba(56, 189, 248, 0.18);
   --sage: #34d399;
   --sage-soft: rgba(52, 211, 153, 0.15);
   --amber: #fcd34d;
   --amber-soft: rgba(252, 211, 77, 0.16);
+}
+
+/* Girl Palette: Awan Lavender & Madu (Day + Twilight Night) */
+html[data-palette='lavender'] {
+  --ground: #f7f5fc;
+  --surface: #ffffff;
+  --surface-tint: #ede9f8;
+  --ink: #221f30;
+  --ink-muted: #6d6882;
+  --border: rgba(34, 31, 48, 0.08);
+  --line: rgba(34, 31, 48, 0.09);
+  --accent: #5b6bf0;
+  --accent-lip: #404ec7;
+  --accent-ink: #ffffff;
+  --accent-soft: #eae8ff;
+  --sage: #18a072;
+  --sage-soft: #e6f7f0;
+  --amber: #f5b041;
+  --amber-soft: #fef4e2;
+}
+
+html[data-palette='lavender'][data-theme='night'] {
+  --ground: #131224;
+  --surface: #1e1c36;
+  --surface-tint: #2a274b;
+  --ink: #f5f3ff;
+  --ink-muted: #a7a3c4;
+  --border: rgba(196, 181, 253, 0.14);
+  --line: rgba(196, 181, 253, 0.14);
+  --accent: #fcd34d;
+  --accent-lip: #c99e25;
+  --accent-ink: #131224;
+  --accent-soft: rgba(252, 211, 77, 0.18);
+  --sage: #6ee7b7;
+  --sage-soft: rgba(110, 231, 183, 0.15);
+  --amber: #fcd34d;
+  --amber-soft: rgba(252, 211, 77, 0.18);
 }
 
 *,
@@ -9395,7 +9434,7 @@ html[data-theme='night'] .ed-card {
 /* Chunky 3D Tactile Primary CTA (Opsi 4 — Stable Layout Bounds!) */
 .btn-primary-calm {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink, #ffffff);
   border: none;
   border-radius: 16px;
   font-family: var(--font-display);
@@ -10950,7 +10989,7 @@ html[data-theme='night'] .sim-pp-fav-btn.is-fav {
 
 .tips-util-toggle.is-active {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink, #ffffff);
 }
 
 .tips-simple-grid {
@@ -11122,4 +11161,60 @@ html[data-theme='night'] .tips-icon-action.is-saved {
     max-width: none;
     flex-basis: 100%;
   }
+}
+
+/* ==========================================================================
+   GIRL PALETTE OVERRIDES — AWAN LAVENDER & MADU (DAY + TWILIGHT NIGHT)
+   ========================================================================== */
+
+html[data-palette='lavender'] body {
+  background:
+    radial-gradient(circle at 82% 5%, rgba(224, 242, 254, 0.64), transparent 50%),
+    radial-gradient(circle at 12% 10%, rgba(237, 233, 254, 0.72), transparent 46%),
+    var(--ground);
+  background-attachment: fixed;
+}
+
+html[data-palette='lavender'][data-theme='night'] body {
+  background:
+    radial-gradient(circle at 80% 5%, rgba(167, 139, 250, 0.22), transparent 52%),
+    radial-gradient(circle at 14% 12%, rgba(252, 211, 77, 0.09), transparent 36%),
+    var(--ground);
+  background-attachment: fixed;
+}
+
+html[data-palette='lavender'] .home-wsc-story-stage {
+  background: #eae8ff;
+}
+
+html[data-palette='lavender'][data-theme='night'] .home-wsc-story-stage {
+  background: #161430;
+}
+
+html[data-palette='lavender'][data-theme='night'] .floating-nav-bar {
+  background: rgba(30, 28, 54, 0.78);
+  border-color: rgba(196, 181, 253, 0.16);
+}
+
+html[data-palette='lavender'][data-theme='night'] .floating-nav-bar.is-scrolled {
+  background: rgba(30, 28, 54, 0.9);
+  border-color: rgba(196, 181, 253, 0.24);
+}
+
+@media (max-width: 819px) {
+  html[data-palette='lavender'][data-theme='night'] .mobile-bottom-nav {
+    background: rgba(30, 28, 54, 0.92);
+    border-color: rgba(196, 181, 253, 0.22);
+  }
+}
+
+html[data-palette='lavender'][data-theme='night'] .focus-topbar {
+  background: rgba(30, 28, 54, 0.9);
+}
+
+html[data-palette='lavender'][data-theme='night'] .pp-diorama.is-night .pp-diorama-emblem,
+html[data-palette='lavender'][data-theme='night'] .home-wsc-story-badge,
+html[data-palette='lavender'][data-theme='night'] .sim-pp-age-pill,
+html[data-palette='lavender'][data-theme='night'] .sim-pp-fav-btn {
+  background: rgba(30, 28, 54, 0.86);
 }

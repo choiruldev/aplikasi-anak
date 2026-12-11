@@ -227,6 +227,7 @@ export function StimulasiTab({
               moduleKey={insights.recommendedSim.key}
               variant="hero"
               isNight={nightMode}
+              palette={gender === 'girl' ? 'lavender' : 'sky'}
             />
 
             <span className="home-wsc-story-badge">
@@ -412,6 +413,7 @@ export function StimulasiTab({
                     moduleKey={mod.key}
                     variant="card"
                     isNight={nightMode}
+                    palette={gender === 'girl' ? 'lavender' : 'sky'}
                   />
                 </div>
                 <div className="home-pp-shelf-body">

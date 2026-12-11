@@ -306,14 +306,14 @@ export function ParentDrawer({
                     className={`pill-btn small ${settings.gender === 'boy' ? 'is-active' : ''}`}
                     onClick={() => onUpdateSettings({ ...settings, gender: 'boy' })}
                   >
-                    Laki-laki
+                    Laki-laki · Langit
                   </button>
                   <button
                     type="button"
                     className={`pill-btn small ${settings.gender === 'girl' ? 'is-active' : ''}`}
                     onClick={() => onUpdateSettings({ ...settings, gender: 'girl' })}
                   >
-                    Perempuan
+                    Perempuan · Lavender
                   </button>
                 </div>
                 <div className="chip-row">

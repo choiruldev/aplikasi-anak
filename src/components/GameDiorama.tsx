@@ -6,6 +6,7 @@ interface Props {
   moduleKey: SimulationKey;
   variant?: 'hero' | 'card';
   isNight?: boolean;
+  palette?: 'sky' | 'lavender';
 }
 
 const PLANET_THEMES: Record<
@@ -43,15 +44,29 @@ const PLANET_THEMES: Record<
 export function GameDiorama({
   moduleKey,
   variant = 'card',
-  isNight = false
+  isNight = false,
+  palette = 'sky'
 }: Props): JSX.Element {
   const th = PLANET_THEMES[moduleKey] ?? PLANET_THEMES.peekaboo;
   const rawId = useId();
   const uid = `pp-${moduleKey}-${variant}-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const nightSky = isNight || moduleKey === 'baby-soother';
-  const skyTop = nightSky ? '#0E1C38' : th.skyTop;
-  const skyBot = nightSky ? '#1D3563' : th.skyBot;
-  const hillColor = nightSky ? th.hillDark : th.hill;
+  const isLavender = palette === 'lavender';
+  const skyTop = nightSky
+    ? isLavender
+      ? '#161430'
+      : '#0E1C38'
+    : isLavender && moduleKey === 'peekaboo'
+      ? '#DFD8FF'
+      : th.skyTop;
+  const skyBot = nightSky
+    ? isLavender
+      ? '#2D275C'
+      : '#1D3563'
+    : isLavender && moduleKey === 'peekaboo'
+      ? '#EEF5FF'
+      : th.skyBot;
+  const hillColor = nightSky ? th.hillDark : isLavender && moduleKey === 'peekaboo' ? '#7CD9B4' : th.hill;
 
   const isHero = variant === 'hero';
   const vbW = isHero ? 420 : 220;

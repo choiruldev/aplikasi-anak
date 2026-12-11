@@ -61,7 +61,17 @@ export function OnboardingModal({
             <span className="eyebrow">Langkah {step} / 2</span>
             <h2>Kenalan Yuk dengan Si Kecil</h2>
           </div>
-          <button type="button" className="text-action-btn" onClick={onSkip}>
+          <button
+            type="button"
+            className="text-action-btn"
+            onClick={() => {
+              document.documentElement.setAttribute(
+                'data-palette',
+                initialSettings.gender === 'girl' ? 'lavender' : 'sky'
+              );
+              onSkip();
+            }}
+          >
             Lewati
           </button>
         </div>
@@ -81,21 +91,27 @@ export function OnboardingModal({
             </label>
 
             <div className="field-label">
-              <span>Jenis kelamin (untuk kurva WHO)</span>
+              <span>Jenis kelamin (kurva WHO &amp; tema warna)</span>
               <div className="chip-row">
                 <button
                   type="button"
                   className={`pill-btn ${gender === 'boy' ? 'is-active' : ''}`}
-                  onClick={() => setGender('boy')}
+                  onClick={() => {
+                    setGender('boy');
+                    document.documentElement.setAttribute('data-palette', 'sky');
+                  }}
                 >
-                  Laki-laki
+                  Laki-laki · Langit Cerah
                 </button>
                 <button
                   type="button"
                   className={`pill-btn ${gender === 'girl' ? 'is-active' : ''}`}
-                  onClick={() => setGender('girl')}
+                  onClick={() => {
+                    setGender('girl');
+                    document.documentElement.setAttribute('data-palette', 'lavender');
+                  }}
                 >
-                  Perempuan
+                  Perempuan · Awan Lavender
                 </button>
               </div>
             </div>

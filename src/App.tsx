@@ -166,8 +166,20 @@ export function App(): JSX.Element {
 
   useEffect(() => {
     setAudioPreferences(settings.soundEnabled, settings.voiceEnabled);
+    const isGirl = settings.gender === 'girl';
     document.documentElement.setAttribute('data-theme', settings.nightMode ? 'night' : 'light');
-  }, [settings.soundEnabled, settings.voiceEnabled, settings.nightMode]);
+    document.documentElement.setAttribute('data-palette', isGirl ? 'lavender' : 'sky');
+    const themeColor = settings.nightMode
+      ? isGirl
+        ? '#131224'
+        : '#0B162C'
+      : isGirl
+        ? '#F7F5FC'
+        : '#EEF7FF';
+    document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+      meta.setAttribute('content', themeColor);
+    });
+  }, [settings.soundEnabled, settings.voiceEnabled, settings.nightMode, settings.gender]);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -678,6 +690,7 @@ export function App(): JSX.Element {
               {activeTab === 'simulasi' && (
                 <SimulasiTab
                   activeBand={activeBand}
+                  gender={settings.gender}
                   nightMode={settings.nightMode}
                   isGameTimeUp={isGameTimeUp}
                   stickersCount={progress.stickers.length}
