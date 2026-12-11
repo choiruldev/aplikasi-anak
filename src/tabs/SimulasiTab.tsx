@@ -1,10 +1,10 @@
 import { useState, type JSX } from 'react';
 import { IconLock, IconStar } from '../components/Art.tsx';
+import { GameDiorama } from '../components/GameDiorama.tsx';
 import {
   EmptyStateIllustration,
   HeartIcon,
-  PillarIcon,
-  SimulationIcon
+  PillarIcon
 } from '../components/ModuleIcons.tsx';
 import {
   AGE_PHASES,
@@ -19,6 +19,7 @@ import {
 
 interface Props {
   activeBand: AgeBand;
+  nightMode?: boolean;
   isGameTimeUp: boolean;
   stickersCount: number;
   favoriteModules: string[];
@@ -62,6 +63,7 @@ function readSavedFilters(): { onlyAgeMatch: boolean; onlyFavorites: boolean; pi
 
 export function SimulasiTab({
   activeBand,
+  nightMode = false,
   isGameTimeUp,
   stickersCount,
   favoriteModules,
@@ -210,13 +212,16 @@ export function SimulasiTab({
                 <button
                   key={mod.key}
                   type="button"
-                  className={`spotlight-tile ${locked ? 'is-locked' : ''}`}
-                  style={{ ['--tile-tint' as string]: mod.surfaceTint }}
+                  className={`spotlight-pp-tile ${locked ? 'is-locked' : ''}`}
                   onClick={() => onLaunchSimulation(mod.key)}
                 >
-                  <SimulationIcon moduleKey={mod.key} size={38} />
-                  <strong>{mod.title}</strong>
-                  <span>{getMasteryBadge(count)} · {mod.goalLabel}</span>
+                  <div className="spotlight-pp-stage">
+                    <GameDiorama moduleKey={mod.key} variant="card" isNight={nightMode} />
+                  </div>
+                  <div className="spotlight-pp-body">
+                    <strong>{mod.title}</strong>
+                    <span>{getMasteryBadge(count)} · {mod.goalLabel}</span>
+                  </div>
                 </button>
               );
             })}
@@ -236,41 +241,44 @@ export function SimulasiTab({
               const isFav = favoriteModules.includes(mod.key);
               const count = playCounts[mod.key] ?? 0;
               return (
-                <div
+                <article
                   key={mod.key}
-                  className="sim-tile-card"
-                  style={{
-                    ['--tile-tint' as string]: mod.surfaceTint,
-                    ['--tile-accent' as string]: PILLAR_ACCENT[mod.pillar]
-                  }}
+                  className="sim-pp-card"
+                  style={{ ['--tile-accent' as string]: PILLAR_ACCENT[mod.pillar] }}
                 >
-                  <div className="sim-tile-head">
-                    <div className="sim-tile-icon-box">
-                      <SimulationIcon moduleKey={mod.key} size={34} />
-                    </div>
-                    <div className="sim-tile-head-copy">
-                      <h3>{mod.title}</h3>
-                      <span className="sim-age-tag">
-                        {mod.ageTag}{count > 0 ? ` · ×${count}` : ''}
-                      </span>
-                    </div>
+                  <div
+                    className="sim-pp-stage"
+                    onClick={() => onLaunchSimulation(mod.key)}
+                  >
+                    <GameDiorama moduleKey={mod.key} variant="card" isNight={nightMode} />
+                    <span className="sim-pp-age-pill">
+                      {mod.ageTag}{count > 0 ? ` · ×${count}` : ''}
+                    </span>
                     <button
                       type="button"
-                      className={`fav-icon-btn ${isFav ? 'is-fav' : ''}`}
-                      onClick={() => onToggleFavorite(mod.key)}
+                      className={`sim-pp-fav-btn ${isFav ? 'is-fav' : ''}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleFavorite(mod.key);
+                      }}
                       aria-label={isFav ? `Hapus ${mod.title} dari favorit` : `Favoritkan ${mod.title}`}
                     >
                       <HeartIcon size={15} filled={isFav} />
                     </button>
                   </div>
-                  <p className="sim-tile-sub">{mod.subtitle}</p>
-                  <div className="sim-tile-bottom">
-                    <span className="sim-goal-tag">{mod.goalLabel}</span>
-                    <button type="button" className="btn-primary-calm small" onClick={() => onLaunchSimulation(mod.key)}>
-                      Buka
-                    </button>
+                  <div className="sim-pp-body">
+                    <div className="sim-pp-copy">
+                      <h3>{mod.title}</h3>
+                      <p>{mod.subtitle}</p>
+                    </div>
+                    <div className="sim-pp-footer">
+                      <span className="sim-goal-tag">{mod.goalLabel}</span>
+                      <button type="button" className="btn-primary-calm small" onClick={() => onLaunchSimulation(mod.key)}>
+                        Buka
+                      </button>
+                    </div>
                   </div>
-                </div>
+                </article>
               );
             })}
           </div>
@@ -290,54 +298,58 @@ export function SimulasiTab({
               const isFav = favoriteModules.includes(mod.key);
               const count = playCounts[mod.key] ?? 0;
               return (
-                <div
+                <article
                   key={mod.key}
-                  className={`sim-tile-card ${locked ? 'is-locked' : ''}`}
-                  style={{
-                    ['--tile-tint' as string]: mod.surfaceTint,
-                    ['--tile-accent' as string]: PILLAR_ACCENT[mod.pillar]
-                  }}
+                  className={`sim-pp-card ${locked ? 'is-locked' : ''}`}
+                  style={{ ['--tile-accent' as string]: PILLAR_ACCENT[mod.pillar] }}
                 >
-                  <div className="sim-tile-head">
-                    <div className="sim-tile-icon-box">
-                      <SimulationIcon moduleKey={mod.key} size={34} />
-                    </div>
-                    <div className="sim-tile-head-copy">
-                      <h3>{mod.title}</h3>
-                      <span className="sim-age-tag">
-                        {getMasteryBadge(count)} · {mod.ageTag}
-                      </span>
-                    </div>
+                  <div
+                    className="sim-pp-stage"
+                    onClick={() => {
+                      if (!locked) onLaunchSimulation(mod.key);
+                    }}
+                  >
+                    <GameDiorama moduleKey={mod.key} variant="card" isNight={nightMode} />
+                    <span className="sim-pp-age-pill">
+                      {getMasteryBadge(count)} · {mod.ageTag}
+                    </span>
                     <button
                       type="button"
-                      className={`fav-icon-btn ${isFav ? 'is-fav' : ''}`}
-                      onClick={() => onToggleFavorite(mod.key)}
+                      className={`sim-pp-fav-btn ${isFav ? 'is-fav' : ''}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleFavorite(mod.key);
+                      }}
                       aria-label={isFav ? `Hapus ${mod.title} dari favorit` : `Favoritkan ${mod.title}`}
                     >
                       <HeartIcon size={15} filled={isFav} />
                     </button>
                   </div>
 
-                  <p className="sim-tile-sub">{mod.subtitle}</p>
-
-                  <div className="sim-tile-bottom">
-                    <span className="sim-goal-tag">{mod.goalLabel}</span>
-                    <button
-                      type="button"
-                      className={locked ? 'btn-outline small' : 'btn-primary-calm small'}
-                      onClick={() => onLaunchSimulation(mod.key)}
-                      disabled={locked}
-                    >
-                      {locked ? (
-                        <>
-                          <IconLock size={13} /> Batas
-                        </>
-                      ) : (
-                        'Main'
-                      )}
-                    </button>
+                  <div className="sim-pp-body">
+                    <div className="sim-pp-copy">
+                      <h3>{mod.title}</h3>
+                      <p>{mod.subtitle}</p>
+                    </div>
+                    <div className="sim-pp-footer">
+                      <span className="sim-goal-tag">{mod.goalLabel}</span>
+                      <button
+                        type="button"
+                        className={locked ? 'btn-outline small' : 'btn-primary-calm small'}
+                        onClick={() => onLaunchSimulation(mod.key)}
+                        disabled={locked}
+                      >
+                        {locked ? (
+                          <>
+                            <IconLock size={13} /> Batas
+                          </>
+                        ) : (
+                          'Main'
+                        )}
+                      </button>
+                    </div>
                   </div>
-                </div>
+                </article>
               );
             })}
           </div>

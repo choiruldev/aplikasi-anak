@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { CilukbaMascot2D } from '../components/CilukbaMascot2D.tsx';
+import { GameDiorama } from '../components/GameDiorama.tsx';
 import { LottieSparkleBadge } from '../components/LottieSparkleBadge.tsx';
 import {
   AvatarIcon,
@@ -222,44 +223,16 @@ export function StimulasiTab({
           transition={{ duration: 0.28, delay: 0.04, ease: 'easeOut' }}
         >
           <div className="home-wsc-story-stage">
-            <svg
-              className="home-wsc-story-bg-svg"
-              viewBox="0 0 360 180"
-              preserveAspectRatio="xMidYMid slice"
-              aria-hidden="true"
-            >
-              <circle
-                cx="306"
-                cy="38"
-                r="26"
-                fill={nightMode ? '#F5C451' : '#FFD166'}
-                opacity={nightMode ? 0.8 : 0.95}
-              />
-              <circle cx="64" cy="36" r="18" fill="#FFFFFF" opacity={nightMode ? 0.09 : 0.8} />
-              <circle cx="84" cy="39" r="13" fill="#FFFFFF" opacity={nightMode ? 0.09 : 0.8} />
-              <ellipse
-                cx="180"
-                cy="182"
-                rx="215"
-                ry="56"
-                fill={nightMode ? '#224134' : '#95D6B0'}
-              />
-              <circle cx="52" cy="152" r="32" fill={nightMode ? '#1B5940' : '#1B7A57'} opacity="0.88" />
-              <circle cx="312" cy="154" r="34" fill={nightMode ? '#1B5940' : '#1B7A57'} opacity="0.88" />
-            </svg>
+            <GameDiorama
+              moduleKey={insights.recommendedSim.key}
+              variant="hero"
+              isNight={nightMode}
+            />
 
             <span className="home-wsc-story-badge">
               <Sparkles size={12} strokeWidth={2.4} />
               {insights.priorityPillar ? `Fokus ${PILLAR_LABELS[insights.priorityPillar]}` : `Pilihan ${activePhase.shortLabel}`}
             </span>
-
-            <motion.div
-              className="home-wsc-story-art"
-              animate={{ y: [0, -4, 0] }}
-              transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
-            >
-              <SimulationIcon moduleKey={insights.recommendedSim.key} size={58} />
-            </motion.div>
           </div>
 
           <div className="home-wsc-story-footer">
@@ -430,15 +403,18 @@ export function StimulasiTab({
               <motion.button
                 key={mod.key}
                 type="button"
-                className="home-wsc-shelf-card"
-                style={{ ['--tile-tint' as string]: mod.surfaceTint }}
+                className="home-wsc-shelf-card is-pp-card"
                 whileTap={{ scale: 0.96 }}
                 onClick={() => onOpenSimulation(mod.key)}
               >
-                <div className="home-wsc-shelf-thumb">
-                  <SimulationIcon moduleKey={mod.key} size={42} />
+                <div className="home-pp-shelf-stage">
+                  <GameDiorama
+                    moduleKey={mod.key}
+                    variant="card"
+                    isNight={nightMode}
+                  />
                 </div>
-                <div>
+                <div className="home-pp-shelf-body">
                   <strong>{mod.title}</strong>
                   <span>{mod.goalLabel}</span>
                 </div>

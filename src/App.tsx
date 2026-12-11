@@ -678,6 +678,7 @@ export function App(): JSX.Element {
               {activeTab === 'simulasi' && (
                 <SimulasiTab
                   activeBand={activeBand}
+                  nightMode={settings.nightMode}
                   isGameTimeUp={isGameTimeUp}
                   stickersCount={progress.stickers.length}
                   favoriteModules={progress.favoriteModules}
