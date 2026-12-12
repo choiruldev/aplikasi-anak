@@ -507,7 +507,13 @@ export function App(): JSX.Element {
       case 'words':
         return <FirstWords onComplete={(s) => handleActivityComplete('words', s)} />;
       case 'body-emotions':
-        return <BodyEmotions onComplete={(s) => handleActivityComplete('body-emotions', s)} />;
+        return (
+          <BodyEmotions
+            gender={settings.gender}
+            nightMode={settings.nightMode}
+            onComplete={(s) => handleActivityComplete('body-emotions', s)}
+          />
+        );
       case 'size-sort':
         return <SizeSorter onComplete={(s) => handleActivityComplete('size-sort', s)} />;
       case 'good-habits':

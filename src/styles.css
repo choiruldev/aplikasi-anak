@@ -11218,3 +11218,145 @@ html[data-palette='lavender'][data-theme='night'] .sim-pp-age-pill,
 html[data-palette='lavender'][data-theme='night'] .sim-pp-fav-btn {
   background: rgba(30, 28, 54, 0.86);
 }
+
+/* ==========================================================================
+   BODY & EMOTIONS — 3D CLAY CHIBI ON LIVING PETIT PLANET STAGE (60FPS GPU)
+   ========================================================================== */
+
+.pp-body-stage-card {
+  background: var(--surface);
+  border-radius: 28px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 6px 24px -8px rgba(15, 30, 54, 0.08);
+}
+
+html[data-theme='night'] .pp-body-stage-card {
+  box-shadow: 0 8px 28px -8px rgba(3, 8, 20, 0.45);
+}
+
+.pp-body-diorama-wrap {
+  position: relative;
+  width: min(100%, 400px);
+  border-radius: 26px;
+  overflow: hidden;
+  box-shadow:
+    0 12px 28px -10px rgba(15, 30, 54, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  touch-action: manipulation;
+}
+
+.pp-body-character-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.pp-body-active-pill {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(15, 30, 54, 0.12);
+  pointer-events: none;
+}
+
+.pp-body-diorama-wrap.is-night .pp-body-active-pill {
+  background: rgba(19, 35, 68, 0.86);
+  color: #f5f3ff;
+}
+
+.pp-chibi-breathe {
+  animation: ppChibiBreathe 3.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+@keyframes ppChibiBreathe {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scaleY(1);
+  }
+  50% {
+    transform: translate3d(0, -2.5px, 0) scaleY(1.012);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-chibi-breathe {
+    animation: none !important;
+  }
+}
+
+.pp-body-parts-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 440px;
+}
+
+.pp-body-part-chip {
+  border: none;
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: var(--surface-tint);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: transform 120ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.pp-body-part-chip:active {
+  transform: scale(0.95);
+}
+
+.pp-body-part-chip.is-seen {
+  background: var(--sage-soft);
+  color: var(--sage);
+}
+
+.pp-body-part-chip.is-current {
+  background: var(--accent);
+  color: var(--accent-ink, #ffffff);
+  box-shadow: 0 3px 0 var(--accent-lip);
+}
+
+.pp-emotion-story-card {
+  border: none;
+  background: var(--surface-tint);
+  color: var(--ink);
+  text-align: center;
+  cursor: pointer;
+}
+
+.pp-emotion-card {
+  border: none !important;
+  border-radius: 22px !important;
+  padding: 16px 12px !important;
+  box-shadow: 0 4px 16px -6px rgba(15, 30, 54, 0.1);
+}
+
+.pp-emotion-orb-svg {
+  display: block;
+  filter: drop-shadow(0 6px 12px rgba(15, 30, 54, 0.12));
+}
