@@ -481,7 +481,13 @@ export function App(): JSX.Element {
       case 'baby-soother':
         return <BabySoother onComplete={() => handleActivityComplete('baby-soother')} />;
       case 'peekaboo':
-        return <PeekabooAnimals onComplete={(s) => handleActivityComplete('peekaboo', s)} />;
+        return (
+          <PeekabooAnimals
+            gender={settings.gender}
+            nightMode={settings.nightMode}
+            onComplete={(s) => handleActivityComplete('peekaboo', s)}
+          />
+        );
       case 'bubblepopper':
         return <BubblePopper onComplete={(s) => handleActivityComplete('bubblepopper', s)} />;
       case 'colors':
@@ -495,7 +501,13 @@ export function App(): JSX.Element {
       case 'shapes':
         return <ShapeSorter onComplete={(s) => handleActivityComplete('shapes', s)} />;
       case 'motor':
-        return <GrossMotorPlay onComplete={(s) => handleActivityComplete('motor', s)} />;
+        return (
+          <GrossMotorPlay
+            gender={settings.gender}
+            nightMode={settings.nightMode}
+            onComplete={(s) => handleActivityComplete('motor', s)}
+          />
+        );
       case 'trace':
         return <TraceCanvas onComplete={(s) => handleActivityComplete('trace', s)} />;
       case 'coloring':
@@ -517,7 +529,13 @@ export function App(): JSX.Element {
       case 'size-sort':
         return <SizeSorter onComplete={(s) => handleActivityComplete('size-sort', s)} />;
       case 'good-habits':
-        return <GoodHabits onComplete={(s) => handleActivityComplete('good-habits', s)} />;
+        return (
+          <GoodHabits
+            gender={settings.gender}
+            nightMode={settings.nightMode}
+            onComplete={(s) => handleActivityComplete('good-habits', s)}
+          />
+        );
       case 'syllables':
         return <SyllableBuilder onComplete={(s) => handleActivityComplete('syllables', s)} />;
       case 'math-patterns':

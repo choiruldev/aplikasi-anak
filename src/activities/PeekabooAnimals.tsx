@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type JSX } from 'react';
 import {
   AnimatePresence,
   motion,
@@ -23,6 +23,7 @@ import {
   type VoiceClipId
 } from '../lib/audio.ts';
 import { fireConfetti, triggerHaptic } from '../lib/confetti.ts';
+import type { ChildGender } from '../lib/storage.ts';
 
 type ExtraAnimalId = 'bunny' | 'lion' | 'sheep' | 'chick';
 type SpotId = 'bush' | 'barn' | 'gift';
@@ -62,82 +63,138 @@ const SPRING_SOFT = { type: 'spring' as const, stiffness: 200, damping: 17, mass
 const SPRING_BOUNCY = { type: 'spring' as const, stiffness: 240, damping: 15, mass: 0.85 };
 
 function ExtraAnimalSvg({ id, size = 120 }: { id: ExtraAnimalId; size?: number }): JSX.Element {
+  const rawUid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const uid = `xan3d-${id}-${rawUid}`;
+
   switch (id) {
     case 'bunny':
       return (
-        <svg width={size} height={size} viewBox="0 0 96 96" fill="none" aria-hidden="true">
-          <ellipse cx="36" cy="22" rx="8" ry="20" fill="#FFFDF9" stroke="#D85A7F" strokeWidth="3" />
-          <ellipse cx="36" cy="24" rx="4" ry="12" fill="#FFB8CE" />
-          <ellipse cx="60" cy="22" rx="8" ry="20" fill="#FFFDF9" stroke="#D85A7F" strokeWidth="3" />
-          <ellipse cx="60" cy="24" rx="4" ry="12" fill="#FFB8CE" />
-          <circle cx="48" cy="56" r="27" fill="#FFFDF9" stroke="#D85A7F" strokeWidth="3" />
-          <circle cx="38" cy="52" r="4.5" fill="#182421" />
-          <circle cx="36.5" cy="50.5" r="1.6" fill="#FFFFFF" />
-          <circle cx="58" cy="52" r="4.5" fill="#182421" />
-          <circle cx="56.5" cy="50.5" r="1.6" fill="#FFFFFF" />
-          <ellipse cx="31" cy="60" rx="5" ry="3" fill="#FFA6C1" opacity="0.8" />
-          <ellipse cx="65" cy="60" rx="5" ry="3" fill="#FFA6C1" opacity="0.8" />
-          <ellipse cx="48" cy="59" rx="4.5" ry="3.2" fill="#FF7EA5" />
-          <path d="M43 65Q48 70 53 65" stroke="#182421" strokeWidth="3" strokeLinecap="round" />
+        <svg className="pp-clay-fig" width={size} height={size} viewBox="0 0 96 96" fill="none" aria-hidden="true">
+          <defs>
+            <radialGradient id={`${uid}-fur`} cx="36%" cy="24%" r="76%">
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="70%" stopColor="#FFF5ED" />
+              <stop offset="100%" stopColor="#DECFC4" />
+            </radialGradient>
+          </defs>
+          <ellipse cx="48" cy="84" rx="22" ry="5" fill="#0F1E36" opacity="0.14" />
+          <ellipse cx="36" cy="24" rx="8.5" ry="20" transform="rotate(-8 36 24)" fill={`url(#${uid}-fur)`} />
+          <ellipse cx="36" cy="25" rx="4.2" ry="12" transform="rotate(-8 36 25)" fill="#FFB8CE" />
+          <ellipse cx="60" cy="24" rx="8.5" ry="20" transform="rotate(8 60 24)" fill={`url(#${uid}-fur)`} />
+          <ellipse cx="60" cy="25" rx="4.2" ry="12" transform="rotate(8 60 25)" fill="#FFB8CE" />
+          <circle cx="48" cy="56" r="28" fill={`url(#${uid}-fur)`} />
+          <ellipse cx="38" cy="40" rx="9" ry="4" fill="#FFFFFF" opacity="0.82" transform="rotate(-18 38 40)" />
+          <circle cx="38" cy="52" r="5" fill="#172033" />
+          <circle cx="36.3" cy="50.2" r="1.9" fill="#FFFFFF" />
+          <circle cx="58" cy="52" r="5" fill="#172033" />
+          <circle cx="56.3" cy="50.2" r="1.9" fill="#FFFFFF" />
+          <ellipse cx="30" cy="60" rx="6" ry="3.5" fill="#FF9AB5" opacity="0.7" />
+          <ellipse cx="66" cy="60" rx="6" ry="3.5" fill="#FF9AB5" opacity="0.7" />
+          <ellipse cx="48" cy="59" rx="4.6" ry="3.2" fill="#FF7A93" />
+          <path d="M43 65Q48 70 53 65" stroke="#5A2834" strokeWidth="2.8" strokeLinecap="round" fill="none" />
         </svg>
       );
     case 'lion':
       return (
-        <svg width={size} height={size} viewBox="0 0 96 96" fill="none" aria-hidden="true">
+        <svg className="pp-clay-fig" width={size} height={size} viewBox="0 0 96 96" fill="none" aria-hidden="true">
+          <defs>
+            <radialGradient id={`${uid}-mane`} cx="35%" cy="25%" r="75%">
+              <stop offset="0%" stopColor="#F59E0B" />
+              <stop offset="65%" stopColor="#D97706" />
+              <stop offset="100%" stopColor="#9A4109" />
+            </radialGradient>
+            <radialGradient id={`${uid}-face`} cx="35%" cy="25%" r="74%">
+              <stop offset="0%" stopColor="#FFF3B0" />
+              <stop offset="60%" stopColor="#FCD34D" />
+              <stop offset="100%" stopColor="#D98B14" />
+            </radialGradient>
+          </defs>
+          <ellipse cx="48" cy="84" rx="24" ry="5" fill="#0F1E36" opacity="0.14" />
           {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg) => (
             <circle
               key={deg}
-              cx={48 + Math.cos((deg * Math.PI) / 180) * 30}
-              cy={50 + Math.sin((deg * Math.PI) / 180) * 30}
-              r="11"
-              fill="#D97706"
+              cx={48 + Math.cos((deg * Math.PI) / 180) * 28}
+              cy={49 + Math.sin((deg * Math.PI) / 180) * 28}
+              r="11.5"
+              fill={`url(#${uid}-mane)`}
             />
           ))}
-          <circle cx="30" cy="28" r="8" fill="#FBBF24" />
-          <circle cx="66" cy="28" r="8" fill="#FBBF24" />
-          <circle cx="48" cy="50" r="25" fill="#FCD34D" />
-          <circle cx="39" cy="46" r="4.4" fill="#182421" />
-          <circle cx="37.5" cy="44.5" r="1.5" fill="#FFFFFF" />
-          <circle cx="57" cy="46" r="4.4" fill="#182421" />
-          <circle cx="55.5" cy="44.5" r="1.5" fill="#FFFFFF" />
-          <polygon points="43,53 53,53 48,59" fill="#9A3412" />
-          <path d="M48 59V63M42 64Q48 69 54 64" stroke="#182421" strokeWidth="2.8" strokeLinecap="round" />
+          <circle cx="30" cy="29" r="8.5" fill={`url(#${uid}-face)`} />
+          <circle cx="66" cy="29" r="8.5" fill={`url(#${uid}-face)`} />
+          <circle cx="48" cy="50" r="25" fill={`url(#${uid}-face)`} />
+          <ellipse cx="39" cy="36" rx="8" ry="3.5" fill="#FFFFFF" opacity="0.52" transform="rotate(-18 39 36)" />
+          <circle cx="38" cy="46" r="5" fill="#172033" />
+          <circle cx="36.3" cy="44.2" r="1.9" fill="#FFFFFF" />
+          <circle cx="58" cy="46" r="5" fill="#172033" />
+          <circle cx="56.3" cy="44.2" r="1.9" fill="#FFFFFF" />
+          <ellipse cx="31" cy="54" rx="5.5" ry="3.2" fill="#FF8C69" opacity="0.6" />
+          <ellipse cx="65" cy="54" rx="5.5" ry="3.2" fill="#FF8C69" opacity="0.6" />
+          <ellipse cx="48" cy="55" rx="5.2" ry="3.8" fill="#A64415" />
+          <path d="M48 59V63M42 64Q48 69 54 64" stroke="#5A2812" strokeWidth="2.8" strokeLinecap="round" fill="none" />
         </svg>
       );
     case 'sheep':
       return (
-        <svg width={size} height={size} viewBox="0 0 96 96" fill="none" aria-hidden="true">
-          <circle cx="48" cy="26" r="15" fill="#FFFFFF" stroke="#B7C9D6" strokeWidth="2.5" />
-          <circle cx="30" cy="36" r="14" fill="#FFFFFF" stroke="#B7C9D6" strokeWidth="2.5" />
-          <circle cx="66" cy="36" r="14" fill="#FFFFFF" stroke="#B7C9D6" strokeWidth="2.5" />
-          <circle cx="28" cy="56" r="14" fill="#FFFFFF" stroke="#B7C9D6" strokeWidth="2.5" />
-          <circle cx="68" cy="56" r="14" fill="#FFFFFF" stroke="#B7C9D6" strokeWidth="2.5" />
-          <circle cx="48" cy="68" r="16" fill="#FFFFFF" stroke="#B7C9D6" strokeWidth="2.5" />
-          <ellipse cx="22" cy="46" rx="8" ry="5" fill="#F4C7A8" />
-          <ellipse cx="74" cy="46" rx="8" ry="5" fill="#F4C7A8" />
-          <ellipse cx="48" cy="52" rx="20" ry="22" fill="#FDE2CF" />
-          <circle cx="48" cy="32" r="12" fill="#FFFFFF" />
-          <circle cx="40" cy="50" r="4" fill="#182421" />
-          <circle cx="56" cy="50" r="4" fill="#182421" />
-          <ellipse cx="34" cy="57" rx="4.5" ry="2.6" fill="#F59E9E" opacity="0.8" />
-          <ellipse cx="62" cy="57" rx="4.5" ry="2.6" fill="#F59E9E" opacity="0.8" />
-          <path d="M43 60Q48 65 53 60" stroke="#182421" strokeWidth="2.8" strokeLinecap="round" />
+        <svg className="pp-clay-fig" width={size} height={size} viewBox="0 0 96 96" fill="none" aria-hidden="true">
+          <defs>
+            <radialGradient id={`${uid}-wool`} cx="35%" cy="25%" r="76%">
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="72%" stopColor="#F1F6FA" />
+              <stop offset="100%" stopColor="#CBD8E4" />
+            </radialGradient>
+            <radialGradient id={`${uid}-skin`} cx="35%" cy="26%" r="74%">
+              <stop offset="0%" stopColor="#FFF2E5" />
+              <stop offset="65%" stopColor="#FCD3B6" />
+              <stop offset="100%" stopColor="#DC9F7E" />
+            </radialGradient>
+          </defs>
+          <ellipse cx="48" cy="84" rx="24" ry="5" fill="#0F1E36" opacity="0.14" />
+          <circle cx="48" cy="27" r="15" fill={`url(#${uid}-wool)`} />
+          <circle cx="30" cy="37" r="14" fill={`url(#${uid}-wool)`} />
+          <circle cx="66" cy="37" r="14" fill={`url(#${uid}-wool)`} />
+          <circle cx="28" cy="56" r="14" fill={`url(#${uid}-wool)`} />
+          <circle cx="68" cy="56" r="14" fill={`url(#${uid}-wool)`} />
+          <circle cx="48" cy="67" r="16" fill={`url(#${uid}-wool)`} />
+          <ellipse cx="22" cy="46" rx="9" ry="5.5" transform="rotate(-14 22 46)" fill={`url(#${uid}-skin)`} />
+          <ellipse cx="74" cy="46" rx="9" ry="5.5" transform="rotate(14 74 46)" fill={`url(#${uid}-skin)`} />
+          <ellipse cx="48" cy="53" rx="20" ry="21" fill={`url(#${uid}-skin)`} />
+          <circle cx="48" cy="33" r="12" fill={`url(#${uid}-wool)`} />
+          <circle cx="40" cy="50" r="4.4" fill="#172033" />
+          <circle cx="38.6" cy="48.5" r="1.6" fill="#FFFFFF" />
+          <circle cx="56" cy="50" r="4.4" fill="#172033" />
+          <circle cx="54.6" cy="48.5" r="1.6" fill="#FFFFFF" />
+          <ellipse cx="34" cy="57" rx="5" ry="2.8" fill="#FF8FA3" opacity="0.65" />
+          <ellipse cx="62" cy="57" rx="5" ry="2.8" fill="#FF8FA3" opacity="0.65" />
+          <path d="M43 60Q48 65 53 60" stroke="#6B3A2C" strokeWidth="2.6" strokeLinecap="round" fill="none" />
         </svg>
       );
     case 'chick':
       return (
-        <svg width={size} height={size} viewBox="0 0 96 96" fill="none" aria-hidden="true">
-          <path d="M46 18C44 10 52 10 50 18C54 12 60 15 54 22" stroke="#F59E0B" strokeWidth="5" strokeLinecap="round" />
-          <ellipse cx="22" cy="58" rx="10" ry="14" transform="rotate(-18 22 58)" fill="#FBBF24" />
-          <ellipse cx="74" cy="58" rx="10" ry="14" transform="rotate(18 74 58)" fill="#FBBF24" />
-          <circle cx="48" cy="52" r="28" fill="#FDE047" stroke="#F59E0B" strokeWidth="3" />
-          <circle cx="38" cy="47" r="4.5" fill="#182421" />
-          <circle cx="36.5" cy="45.5" r="1.5" fill="#FFFFFF" />
-          <circle cx="58" cy="47" r="4.5" fill="#182421" />
-          <circle cx="56.5" cy="45.5" r="1.5" fill="#FFFFFF" />
-          <ellipse cx="30" cy="55" rx="5" ry="3" fill="#FB923C" opacity="0.7" />
-          <ellipse cx="66" cy="55" rx="5" ry="3" fill="#FB923C" opacity="0.7" />
-          <polygon points="42,54 54,54 48,64" fill="#EA580C" />
+        <svg className="pp-clay-fig" width={size} height={size} viewBox="0 0 96 96" fill="none" aria-hidden="true">
+          <defs>
+            <radialGradient id={`${uid}-yellow`} cx="35%" cy="24%" r="74%">
+              <stop offset="0%" stopColor="#FFF9C4" />
+              <stop offset="58%" stopColor="#FDE047" />
+              <stop offset="100%" stopColor="#E09412" />
+            </radialGradient>
+            <radialGradient id={`${uid}-beak`} cx="35%" cy="25%" r="75%">
+              <stop offset="0%" stopColor="#FFB074" />
+              <stop offset="100%" stopColor="#D95314" />
+            </radialGradient>
+          </defs>
+          <ellipse cx="48" cy="84" rx="22" ry="5" fill="#0F1E36" opacity="0.14" />
+          <path d="M46 21C44 11 52 10 51 19C55 13 61 16 55 23Z" fill={`url(#${uid}-yellow)`} />
+          <ellipse cx="21" cy="58" rx="10" ry="14" transform="rotate(-18 21 58)" fill="#F7B731" />
+          <ellipse cx="75" cy="58" rx="10" ry="14" transform="rotate(18 75 58)" fill="#F7B731" />
+          <circle cx="48" cy="52" r="28" fill={`url(#${uid}-yellow)`} />
+          <ellipse cx="38" cy="36" rx="9" ry="4" fill="#FFFFFF" opacity="0.62" transform="rotate(-18 38 36)" />
+          <circle cx="38" cy="47" r="5" fill="#172033" />
+          <circle cx="36.3" cy="45.2" r="1.9" fill="#FFFFFF" />
+          <circle cx="58" cy="47" r="5" fill="#172033" />
+          <circle cx="56.3" cy="45.2" r="1.9" fill="#FFFFFF" />
+          <ellipse cx="30" cy="55" rx="5.5" ry="3.2" fill="#FF8C69" opacity="0.6" />
+          <ellipse cx="66" cy="55" rx="5.5" ry="3.2" fill="#FF8C69" opacity="0.6" />
+          <path d="M42 54Q48 51 54 54L48 63Z" fill={`url(#${uid}-beak)`} />
         </svg>
       );
   }
@@ -287,10 +344,17 @@ function buildGuessOptions(target: PeekabooAnimal): PeekabooAnimal[] {
 }
 
 export function PeekabooAnimals({
+  gender = 'boy',
+  nightMode = false,
   onComplete
 }: {
+  gender?: ChildGender;
+  nightMode?: boolean;
   onComplete: (stickerId: string) => void;
 }): JSX.Element {
+  const isGirl = gender === 'girl';
+  const rawUid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const sunUid = `pksun-${rawUid}`;
   const [mode, setMode] = useState<'peekaboo' | 'guess'>('peekaboo');
   const [animalIndex, setAnimalIndex] = useState(0);
   const [activeSpot, setActiveSpot] = useState<SpotId>('bush');
@@ -559,8 +623,8 @@ export function PeekabooAnimals({
       </div>
 
       {mode === 'peekaboo' ? (
-        <div className={`peekaboo-world is-${stage}`}>
-          {/* Living Sky: Spring-Spinning Sun & Smoothly Gliding Cloud */}
+        <div className={`peekaboo-world pp-peekaboo-world is-${stage} ${isGirl ? 'is-lavender' : ''} ${nightMode ? 'is-night' : ''}`}>
+          {/* Living Sky: 3D Clay Sun/Moon & Fluffy 3D Cloud */}
           <motion.button
             type="button"
             className="peek-sun-btn"
@@ -568,25 +632,27 @@ export function PeekabooAnimals({
             animate={{ rotate: sunAngle }}
             whileTap={{ scale: 1.15 }}
             transition={{ type: 'spring', stiffness: 120, damping: 14 }}
-            aria-label="Matahari tersenyum"
+            aria-label={nightMode ? 'Bulan tersenyum' : 'Matahari tersenyum'}
           >
-            <svg viewBox="0 0 64 64" width="54" height="54" aria-hidden="true">
-              {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
-                <line
-                  key={a}
-                  x1="32"
-                  y1="32"
-                  x2={32 + Math.cos((a * Math.PI) / 180) * 28}
-                  y2={32 + Math.sin((a * Math.PI) / 180) * 28}
-                  stroke="#F59E0B"
-                  strokeWidth="4.5"
-                  strokeLinecap="round"
-                />
-              ))}
-              <circle cx="32" cy="32" r="18" fill="#FDE047" stroke="#F59E0B" strokeWidth="2.5" />
-              <circle cx="26" cy="29" r="2.2" fill="#182421" />
-              <circle cx="38" cy="29" r="2.2" fill="#182421" />
-              <path d="M26 36Q32 41 38 36" stroke="#182421" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+            <svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true">
+              <defs>
+                <radialGradient id={sunUid} cx="34%" cy="28%" r="72%">
+                  <stop offset="0%" stopColor="#FFF9D6" />
+                  <stop offset="56%" stopColor="#FFD166" />
+                  <stop offset="100%" stopColor="#F59E0B" />
+                </radialGradient>
+              </defs>
+              <circle cx="32" cy="32" r="22" fill={`url(#${sunUid})`} />
+              {nightMode ? (
+                <circle cx="40" cy="26" r="17" fill={isGirl ? '#181534' : '#0E1C38'} />
+              ) : (
+                <>
+                  <ellipse cx="25" cy="23" rx="6.5" ry="3.2" fill="#FFFFFF" opacity="0.65" transform="rotate(-24 25 23)" />
+                  <circle cx="25" cy="31" r="2.6" fill="#5A2812" />
+                  <circle cx="39" cy="31" r="2.6" fill="#5A2812" />
+                  <path d="M26 38Q32 43 38 38" stroke="#5A2812" strokeWidth="2.6" strokeLinecap="round" fill="none" />
+                </>
+              )}
             </svg>
           </motion.button>
 
@@ -594,14 +660,25 @@ export function PeekabooAnimals({
             type="button"
             className="peek-cloud-btn"
             onClick={handleCloudTap}
-            animate={{ x: [0, 24, 0], scale: cloudPop ? 1.25 : 1 }}
+            animate={{ x: [0, 24, 0], scale: cloudPop ? 1.2 : 1 }}
             transition={{
               x: { duration: 8, repeat: Infinity, ease: 'easeInOut' },
               scale: SPRING_BOUNCY
             }}
             aria-label="Awan ceria"
           >
-            ☁️ {cloudPop ? '✨' : ''}
+            <svg viewBox="0 0 84 44" width="66" height="36" aria-hidden="true">
+              <defs>
+                <radialGradient id={`${sunUid}-cld`} cx="40%" cy="24%" r="78%">
+                  <stop offset="0%" stopColor="#FFFFFF" />
+                  <stop offset="100%" stopColor={nightMode ? '#8DA3D4' : '#DCEEFF'} />
+                </radialGradient>
+              </defs>
+              <ellipse cx="42" cy="30" rx="28" ry="12" fill={`url(#${sunUid}-cld)`} />
+              <circle cx="28" cy="22" r="14" fill={`url(#${sunUid}-cld)`} />
+              <circle cx="50" cy="20" r="16" fill={`url(#${sunUid}-cld)`} />
+              {cloudPop && <path d="M72 8L74 13L79 15L74 17L72 22L70 17L65 15L70 13Z" fill="#FFD166" />}
+            </svg>
           </motion.button>
 
           {/* Dynamic Playful Prompt Banner */}

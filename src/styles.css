@@ -11360,3 +11360,67 @@ html[data-theme='night'] .pp-body-stage-card {
   display: block;
   filter: drop-shadow(0 6px 12px rgba(15, 30, 54, 0.12));
 }
+
+/* ==========================================================================
+   3D CLAY PETIT PLANET GAMES (PEEKABOO, GOOD HABITS, SIZE SORTER, GROSS MOTOR)
+   ========================================================================== */
+
+.pp-clay-fig {
+  display: block;
+  filter: drop-shadow(0 8px 14px rgba(15, 30, 54, 0.14));
+}
+
+.pp-pose-svg {
+  display: block;
+  border-radius: 32px;
+  box-shadow: 0 12px 26px -10px rgba(15, 30, 54, 0.18);
+}
+
+.pp-habit-arena {
+  border-radius: 24px;
+  box-shadow: 0 10px 24px -10px rgba(15, 30, 54, 0.14);
+}
+
+.pp-peekaboo-world {
+  border: none !important;
+  border-radius: 28px !important;
+  background: linear-gradient(180deg, #b9e6fe 0%, #eff9ff 62%, #d8f5e5 100%) !important;
+  box-shadow: 0 12px 30px -10px rgba(15, 30, 54, 0.14);
+}
+
+.pp-peekaboo-world.is-lavender {
+  background: linear-gradient(180deg, #dfd8ff 0%, #f4f1ff 62%, #dff6ec 100%) !important;
+}
+
+.pp-peekaboo-world.is-night {
+  background: linear-gradient(180deg, #0d1b36 0%, #1c3563 62%, #174940 100%) !important;
+}
+
+.pp-peekaboo-world.is-lavender.is-night {
+  background: linear-gradient(180deg, #161430 0%, #2d265c 62%, #194741 100%) !important;
+}
+
+.pp-peekaboo-world .peek-meadow-hill {
+  background: radial-gradient(ellipse at 50% 15%, #73db9f 0%, #27a36e 100%) !important;
+}
+
+.pp-peekaboo-world.is-night .peek-meadow-hill {
+  background: radial-gradient(ellipse at 50% 15%, #24755c 0%, #123e36 100%) !important;
+}
+
+.pp-peekaboo-world .peek-banner-bubble {
+  border: none !important;
+  background: rgba(255, 255, 255, 0.9) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 6px 18px -6px rgba(15, 30, 54, 0.14);
+}
+
+.pp-peekaboo-world.is-night .peek-banner-bubble {
+  background: rgba(19, 35, 68, 0.86) !important;
+  color: #f5f3ff;
+}
+
+.pp-peekaboo-world.is-lavender.is-night .peek-banner-bubble {
+  background: rgba(30, 28, 54, 0.88) !important;
+}

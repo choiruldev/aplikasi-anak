@@ -12,6 +12,7 @@ import {
 } from '../lib/audio';
 import { startBgm, stopLullabyBgm } from '../lib/bgm';
 import { fireConfetti, triggerHaptic } from '../lib/confetti';
+import type { ChildGender } from '../lib/storage';
 
 interface GrossMotorCard {
   id: ActionPoseId;
@@ -85,7 +86,15 @@ const FREEZE_PATTERNS: [number, number][] = [
   [3, 9]
 ];
 
-export function GrossMotorPlay({ onComplete }: { onComplete: (stickerId: string) => void }): JSX.Element {
+export function GrossMotorPlay({
+  gender = 'boy',
+  nightMode = false,
+  onComplete
+}: {
+  gender?: ChildGender;
+  nightMode?: boolean;
+  onComplete: (stickerId: string) => void;
+}): JSX.Element {
   const [cardIdx, setCardIdx] = useState(0);
   const card = CARDS[cardIdx];
 
@@ -387,7 +396,7 @@ export function GrossMotorPlay({ onComplete }: { onComplete: (stickerId: string)
           onClick={handlePoseClick}
           aria-label={`Aksi gerak ${card.title}`}
         >
-          <ActionPoseIllustration pose={card.id} active={posePulse} />
+          <ActionPoseIllustration pose={card.id} active={posePulse} gender={gender} nightMode={nightMode} />
           <span className="motor-pose-hint">
             {card.mode === 'count'
               ? autoBeat

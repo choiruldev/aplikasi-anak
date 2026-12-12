@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type JSX } from 'react';
+import { useEffect, useId, useRef, useState, type JSX } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { IconSpeaker, VisualStarMeter } from '../components/Art.tsx';
 import { playBubblePop, playGentlePop, playSuccessChime, speakPhrase, stopVoice } from '../lib/audio.ts';
@@ -27,87 +27,154 @@ const PAIR_ROUNDS: PairRound[] = [
 const ORDER_KINDS: ObjKind[] = ['watermelon', 'elephant', 'tree', 'bus', 'flower', 'house'];
 
 function ObjectArt({ kind, scale = 1 }: { kind: ObjKind; scale?: number }): JSX.Element {
-  const px = Math.round(76 * scale);
+  const rawUid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const uid = `sz3d-${kind}-${rawUid}`;
+  const px = Math.round(82 * scale);
+
   return (
-    <svg width={px} height={px} viewBox="0 0 80 80" aria-hidden="true">
+    <svg className="pp-clay-fig" width={px} height={px} viewBox="0 0 80 80" aria-hidden="true">
+      <defs>
+        <radialGradient id={`${uid}-ele`} cx="35%" cy="25%" r="74%">
+          <stop offset="0%" stopColor="#CBE8FA" />
+          <stop offset="56%" stopColor="#7DB6DA" />
+          <stop offset="100%" stopColor="#467CA4" />
+        </radialGradient>
+        <radialGradient id={`${uid}-mouse`} cx="35%" cy="25%" r="74%">
+          <stop offset="0%" stopColor="#F1F5F9" />
+          <stop offset="58%" stopColor="#B8C4D4" />
+          <stop offset="100%" stopColor="#7A899E" />
+        </radialGradient>
+        <radialGradient id={`${uid}-red`} cx="34%" cy="26%" r="74%">
+          <stop offset="0%" stopColor="#FFA8A8" />
+          <stop offset="56%" stopColor="#F0475B" />
+          <stop offset="100%" stopColor="#B31E34" />
+        </radialGradient>
+        <radialGradient id={`${uid}-green`} cx="34%" cy="25%" r="74%">
+          <stop offset="0%" stopColor="#9AF0BE" />
+          <stop offset="56%" stopColor="#2EB872" />
+          <stop offset="100%" stopColor="#167647" />
+        </radialGradient>
+        <radialGradient id={`${uid}-gold`} cx="34%" cy="24%" r="74%">
+          <stop offset="0%" stopColor="#FFF5B2" />
+          <stop offset="58%" stopColor="#FBBF24" />
+          <stop offset="100%" stopColor="#D97706" />
+        </radialGradient>
+        <radialGradient id={`${uid}-blue`} cx="34%" cy="24%" r="74%">
+          <stop offset="0%" stopColor="#B3E8FF" />
+          <stop offset="58%" stopColor="#38BDF8" />
+          <stop offset="100%" stopColor="#0284C7" />
+        </radialGradient>
+      </defs>
+      <ellipse cx="40" cy="72" rx="22" ry="4.5" fill="#0F1E36" opacity="0.14" />
       {kind === 'elephant' && (
         <>
-          <circle cx="18" cy="40" r="14" fill="#6D98B6" />
-          <circle cx="62" cy="40" r="14" fill="#6D98B6" />
-          <circle cx="40" cy="40" r="22" fill="#89B4D1" stroke="#182421" strokeWidth="2.5" />
-          <circle cx="32" cy="34" r="3" fill="#182421" />
-          <circle cx="48" cy="34" r="3" fill="#182421" />
-          <path d="M40 44v18c0 6 8 6 10 0" stroke="#6D98B6" strokeWidth="8" strokeLinecap="round" fill="none" />
+          <circle cx="17" cy="40" r="14" fill={`url(#${uid}-ele)`} />
+          <circle cx="19" cy="41" r="8" fill="#F9B8C6" opacity="0.72" />
+          <circle cx="63" cy="40" r="14" fill={`url(#${uid}-ele)`} />
+          <circle cx="61" cy="41" r="8" fill="#F9B8C6" opacity="0.72" />
+          <circle cx="40" cy="40" r="22" fill={`url(#${uid}-ele)`} />
+          <ellipse cx="32" cy="28" rx="7" ry="3.2" fill="#FFFFFF" opacity="0.48" transform="rotate(-18 32 28)" />
+          <circle cx="32" cy="36" r="3.6" fill="#172033" />
+          <circle cx="30.8" cy="34.8" r="1.4" fill="#FFFFFF" />
+          <circle cx="48" cy="36" r="3.6" fill="#172033" />
+          <circle cx="46.8" cy="34.8" r="1.4" fill="#FFFFFF" />
+          <path d="M40 44v17c0 6 8 6 9 0" stroke={`url(#${uid}-ele)`} strokeWidth="9" strokeLinecap="round" fill="none" />
         </>
       )}
       {kind === 'mouse' && (
         <>
-          <circle cx="24" cy="26" r="11" fill="#A0A8B0" stroke="#182421" strokeWidth="2" />
-          <circle cx="56" cy="26" r="11" fill="#A0A8B0" stroke="#182421" strokeWidth="2" />
-          <circle cx="40" cy="44" r="17" fill="#C2C9D1" stroke="#182421" strokeWidth="2.5" />
-          <circle cx="34" cy="40" r="2.5" fill="#182421" />
-          <circle cx="46" cy="40" r="2.5" fill="#182421" />
-          <circle cx="40" cy="48" r="3" fill="#E85A71" />
+          <circle cx="23" cy="26" r="11.5" fill={`url(#${uid}-mouse)`} />
+          <circle cx="24" cy="27" r="6.5" fill="#FFB8CE" />
+          <circle cx="57" cy="26" r="11.5" fill={`url(#${uid}-mouse)`} />
+          <circle cx="56" cy="27" r="6.5" fill="#FFB8CE" />
+          <circle cx="40" cy="45" r="18" fill={`url(#${uid}-mouse)`} />
+          <ellipse cx="33" cy="34" rx="6" ry="2.8" fill="#FFFFFF" opacity="0.55" transform="rotate(-18 33 34)" />
+          <circle cx="33" cy="42" r="3.2" fill="#172033" />
+          <circle cx="32" cy="40.8" r="1.2" fill="#FFFFFF" />
+          <circle cx="47" cy="42" r="3.2" fill="#172033" />
+          <circle cx="46" cy="40.8" r="1.2" fill="#FFFFFF" />
+          <ellipse cx="40" cy="49" rx="4.2" ry="3" fill="#FF7A93" />
         </>
       )}
       {kind === 'watermelon' && (
         <>
-          <path d="M10 42C10 64 26 70 40 70C54 70 70 64 70 42Z" fill="#2B9361" stroke="#182421" strokeWidth="2.5" />
-          <path d="M16 42C16 59 28 64 40 64C52 64 64 59 64 42Z" fill="#E53935" />
-          <circle cx="32" cy="50" r="2.5" fill="#182421" />
-          <circle cx="48" cy="50" r="2.5" fill="#182421" />
+          <path d="M10 38C10 62 25 69 40 69C55 69 70 62 70 38Z" fill={`url(#${uid}-green)`} />
+          <path d="M16 38C16 57 27 63 40 63C53 63 64 57 64 38Z" fill={`url(#${uid}-red)`} />
+          <ellipse cx="29" cy="44" rx="7" ry="2.6" fill="#FFFFFF" opacity="0.38" />
+          <ellipse cx="31" cy="51" rx="2.2" ry="3.2" fill="#2A1418" />
+          <ellipse cx="40" cy="54" rx="2.2" ry="3.2" fill="#2A1418" />
+          <ellipse cx="49" cy="51" rx="2.2" ry="3.2" fill="#2A1418" />
         </>
       )}
       {kind === 'cherry' && (
         <>
-          <path d="M28 46C32 26 42 18 42 18C42 18 48 26 52 46" stroke="#2B6E4F" strokeWidth="3.5" fill="none" strokeLinecap="round" />
-          <circle cx="28" cy="52" r="11" fill="#D93848" stroke="#182421" strokeWidth="2" />
-          <circle cx="52" cy="52" r="11" fill="#D93848" stroke="#182421" strokeWidth="2" />
+          <path d="M26 48C30 26 40 16 40 16C40 16 48 26 54 48" stroke="#249B6B" strokeWidth="4" fill="none" strokeLinecap="round" />
+          <ellipse cx="48" cy="18" rx="9" ry="5" transform="rotate(-22 48 18)" fill={`url(#${uid}-green)`} />
+          <circle cx="26" cy="53" r="12.5" fill={`url(#${uid}-red)`} />
+          <ellipse cx="22" cy="48" rx="4" ry="2.2" fill="#FFFFFF" opacity="0.65" transform="rotate(-28 22 48)" />
+          <circle cx="54" cy="53" r="12.5" fill={`url(#${uid}-red)`} />
+          <ellipse cx="50" cy="48" rx="4" ry="2.2" fill="#FFFFFF" opacity="0.65" transform="rotate(-28 50 48)" />
         </>
       )}
       {kind === 'bus' && (
         <>
-          <rect x="8" y="20" width="64" height="36" rx="8" fill="#F7B731" stroke="#182421" strokeWidth="2.5" />
-          <rect x="14" y="26" width="14" height="12" rx="2" fill="#E6F4FC" />
-          <rect x="33" y="26" width="14" height="12" rx="2" fill="#E6F4FC" />
-          <rect x="52" y="26" width="14" height="12" rx="2" fill="#E6F4FC" />
-          <circle cx="22" cy="58" r="7" fill="#182421" />
-          <circle cx="58" cy="58" r="7" fill="#182421" />
+          <rect x="8" y="20" width="64" height="38" rx="12" fill={`url(#${uid}-gold)`} />
+          <rect x="14" y="26" width="14" height="13" rx="4" fill="#E0F4FF" />
+          <rect x="33" y="26" width="14" height="13" rx="4" fill="#E0F4FF" />
+          <rect x="52" y="26" width="14" height="13" rx="4" fill="#E0F4FF" />
+          <rect x="14" y="22" width="24" height="3.5" rx="1.8" fill="#FFFFFF" opacity="0.52" />
+          <circle cx="22" cy="59" r="8" fill="#1E293B" />
+          <circle cx="22" cy="59" r="3.2" fill="#CBD5E1" />
+          <circle cx="58" cy="59" r="8" fill="#1E293B" />
+          <circle cx="58" cy="59" r="3.2" fill="#CBD5E1" />
         </>
       )}
       {kind === 'bike' && (
         <>
-          <circle cx="22" cy="52" r="12" fill="none" stroke="#8045D9" strokeWidth="4" />
-          <circle cx="58" cy="52" r="12" fill="none" stroke="#8045D9" strokeWidth="4" />
-          <path d="M22 52l14-20h14l8 20" stroke="#2B6E4F" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+          <circle cx="22" cy="52" r="13" fill="none" stroke="#6366F1" strokeWidth="5.5" />
+          <circle cx="58" cy="52" r="13" fill="none" stroke="#6366F1" strokeWidth="5.5" />
+          <path d="M22 52l14-21h14l8 21M36 31l8 21" stroke="#10B981" strokeWidth="4.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="22" cy="52" r="3.5" fill="#F59E0B" />
+          <circle cx="58" cy="52" r="3.5" fill="#F59E0B" />
         </>
       )}
       {kind === 'tree' && (
         <>
-          <rect x="33" y="46" width="14" height="24" rx="4" fill="#8A5A3B" />
-          <circle cx="40" cy="32" r="22" fill="#2B9361" stroke="#182421" strokeWidth="2.5" />
+          <rect x="33" y="45" width="14" height="25" rx="6" fill="#9A623C" />
+          <circle cx="28" cy="36" r="15" fill={`url(#${uid}-green)`} />
+          <circle cx="52" cy="36" r="15" fill={`url(#${uid}-green)`} />
+          <circle cx="40" cy="27" r="19" fill={`url(#${uid}-green)`} />
+          <ellipse cx="34" cy="18" rx="6.5" ry="3.2" fill="#FFFFFF" opacity="0.38" transform="rotate(-18 34 18)" />
+          <circle cx="32" cy="34" r="3.5" fill="#FF7A7A" />
+          <circle cx="49" cy="30" r="3.5" fill="#FFD166" />
         </>
       )}
       {kind === 'flower' && (
         <>
-          <rect x="37" y="42" width="6" height="24" rx="3" fill="#2B9361" />
+          <rect x="37" y="42" width="6.5" height="26" rx="3.2" fill="#249B6B" />
+          <ellipse cx="28" cy="56" rx="8" ry="4.5" transform="rotate(-24 28 56)" fill={`url(#${uid}-green)`} />
           {[0, 72, 144, 216, 288].map((a) => (
-            <circle key={a} cx={40 + Math.cos((a * Math.PI) / 180) * 12} cy={30 + Math.sin((a * Math.PI) / 180) * 12} r="9" fill="#FF80AB" />
+            <circle key={a} cx={40 + Math.cos((a * Math.PI) / 180) * 13} cy={30 + Math.sin((a * Math.PI) / 180) * 13} r="10" fill="#FF85B3" />
           ))}
-          <circle cx="40" cy="30" r="8" fill="#FFD166" />
+          <circle cx="40" cy="30" r="9.5" fill={`url(#${uid}-gold)`} />
+          <ellipse cx="37" cy="26" rx="3.5" ry="1.8" fill="#FFFFFF" opacity="0.65" />
         </>
       )}
       {kind === 'house' && (
         <>
-          <polygon points="12,38 40,14 68,38" fill="#E06B34" stroke="#182421" strokeWidth="2.5" strokeLinejoin="round" />
-          <rect x="18" y="38" width="44" height="30" rx="4" fill="#FFF3D6" stroke="#182421" strokeWidth="2.5" />
-          <rect x="34" y="48" width="12" height="20" rx="3" fill="#8A5A3B" />
+          <rect x="18" y="36" width="44" height="32" rx="8" fill="#FFF7E6" />
+          <path d="M10 39L40 13L70 39C71 40 70 43 68 43H12C10 43 9 40 10 39Z" fill={`url(#${uid}-red)`} />
+          <rect x="33" y="47" width="14" height="21" rx="6" fill="#A0623B" />
+          <circle cx="43" cy="58" r="1.8" fill="#FFD166" />
+          <rect x="22" y="45" width="8" height="8" rx="2.5" fill="#BAE6FD" />
         </>
       )}
       {kind === 'cup' && (
         <>
-          <path d="M22 26H52V48C52 56 46 62 37 62C28 62 22 56 22 48Z" fill="#5DBBF2" stroke="#182421" strokeWidth="2.5" />
-          <path d="M52 32C60 32 62 46 52 46" stroke="#182421" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+          <path d="M51 32C61 32 63 48 51 48" stroke="#0EA5E9" strokeWidth="6" fill="none" strokeLinecap="round" />
+          <path d="M21 25H53V49C53 58 46 65 37 65C28 65 21 58 21 49Z" fill={`url(#${uid}-blue)`} />
+          <ellipse cx="37" cy="25" rx="16" ry="4.5" fill="#E0F6FF" />
+          <ellipse cx="29" cy="38" rx="3.2" ry="9" fill="#FFFFFF" opacity="0.45" />
         </>
       )}
     </svg>
