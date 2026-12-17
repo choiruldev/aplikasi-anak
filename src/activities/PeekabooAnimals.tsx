@@ -559,7 +559,6 @@ export function PeekabooAnimals({
       playSuccessChime();
       fireConfetti({ count: 32 });
       playRealAnimalSfx(choice.id);
-      scheduleTimer(() => speakPhrase('Horeee! Betul sekali, kamu pintar!'), 920);
       setGuessMsg(`BAAA! Betul, itu ${choice.name} (${choice.soundWord})!`);
       const next = guessScore + 1;
       setGuessScore(next);
@@ -568,7 +567,26 @@ export function PeekabooAnimals({
         onComplete('sticker-peekaboo');
       }
       const solvedIdx = guessTargetIdx;
-      scheduleTimer(() => setupNextGuess(solvedIdx), 3500);
+      let queuedNext = false;
+      const queueNextWithPause = (pauseMs: number) => {
+        if (queuedNext) return;
+        queuedNext = true;
+        scheduleTimer(() => setupNextGuess(solvedIdx), pauseMs);
+      };
+
+      // Let real animal SFX finish cleanly (~1.07s), play full praise clip to completion,
+      // then keep a calm 950ms silent pause before switching to the next animal puzzle.
+      scheduleTimer(() => {
+        const started = speakPhrase('Horeee! Betul sekali, kamu pintar!', 'id-ID', () => {
+          queueNextWithPause(950);
+        });
+        if (!started) {
+          queueNextWithPause(1400);
+        } else {
+          // Safety fallback in case browser audio context never fires onended
+          scheduleTimer(() => queueNextWithPause(950), 5200);
+        }
+      }, 1150);
     } else {
       playBubblePop(250);
       setGuessMsg(`Itu ${choice.name}. Yuk dengar lagi!`);

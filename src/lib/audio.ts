@@ -233,22 +233,44 @@ export function setAudioPreferences(sound: boolean, voice: boolean): void {
   }
 }
 
-function speakViaBrowserFallback(text: string, lang: 'id-ID' | 'en-US'): void {
-  if (!voiceOn || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+function speakViaBrowserFallback(
+  text: string,
+  lang: 'id-ID' | 'en-US',
+  myToken: number,
+  onEnded?: () => void
+): void {
+  if (!voiceOn || typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    if (myToken === voiceToken) onEnded?.();
+    return;
+  }
   try {
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = lang;
     utter.rate = 0.92;
     utter.pitch = 1.02;
+    if (onEnded) {
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        if (myToken === voiceToken) onEnded();
+      };
+      utter.onend = done;
+      utter.onerror = done;
+    }
     window.speechSynthesis.speak(utter);
   } catch {
-    // Fallback silent when device speech engine is unavailable
+    if (myToken === voiceToken) onEnded?.();
   }
 }
 
-export function speakPhrase(text: string, lang: 'id-ID' | 'en-US' = 'id-ID'): void {
-  if (!voiceOn) return;
+export function speakPhrase(
+  text: string,
+  lang: 'id-ID' | 'en-US' = 'id-ID',
+  onEnded?: () => void
+): boolean {
+  if (!voiceOn) return false;
   const mappedClipId =
     lang === 'en-US' && text === 'Bus'
       ? 'phrase-fw-en-bus'
@@ -256,8 +278,9 @@ export function speakPhrase(text: string, lang: 'id-ID' | 'en-US' = 'id-ID'): vo
 
   if (!mappedClipId) {
     stopVoice();
-    speakViaBrowserFallback(text, lang);
-    return;
+    const myToken = voiceToken;
+    speakViaBrowserFallback(text, lang, myToken, onEnded);
+    return true;
   }
 
   stopVoice();
@@ -269,11 +292,12 @@ export function speakPhrase(text: string, lang: 'id-ID' | 'en-US' = 'id-ID'): vo
     const buffer = await loadVoiceBuffer(m.audio, mappedClipId);
     if (!voiceOn || myToken !== voiceToken) return;
     if (!buffer) {
-      speakViaBrowserFallback(text, lang);
+      speakViaBrowserFallback(text, lang, myToken, onEnded);
       return;
     }
-    playDecodedBuffer(m, buffer);
+    playDecodedBuffer(m, buffer, myToken, onEnded);
   })();
+  return true;
 }
 
 const CLIP_ALIAS_MAP: Record<string, string> = {
@@ -334,7 +358,12 @@ async function loadVoiceBuffer(audio: AudioContext, rawClipId: string): Promise<
   return promise;
 }
 
-function playDecodedBuffer(m: { audio: AudioContext; out: AudioNode }, buffer: AudioBuffer): void {
+function playDecodedBuffer(
+  m: { audio: AudioContext; out: AudioNode },
+  buffer: AudioBuffer,
+  myToken?: number,
+  onEnded?: () => void
+): void {
   if (m.audio.state === 'suspended') {
     void m.audio.resume().catch(() => {});
   }
@@ -353,6 +382,9 @@ function playDecodedBuffer(m: { audio: AudioContext; out: AudioNode }, buffer: A
     if (activeVoiceSource === src) {
       activeVoiceSource = null;
       activeVoiceGain = null;
+    }
+    if (onEnded && (myToken === undefined || myToken === voiceToken)) {
+      onEnded();
     }
   };
 
