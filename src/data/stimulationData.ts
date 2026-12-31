@@ -21,7 +21,9 @@ export type SimulationKey =
   | 'size-sort'
   | 'good-habits'
   | 'syllables'
-  | 'math-patterns';
+  | 'math-patterns'
+  | 'busy-board'
+  | 'mini-kitchen';
 
 export interface AgePhaseMeta {
   id: AgeBand;
@@ -755,5 +757,29 @@ export const SIMULATION_MODULES: SimulationModuleMeta[] = [
     isBabyTool: false,
     stickerId: 'sticker-numbers',
     surfaceTint: '#FFF5E0'
+  },
+  {
+    key: 'busy-board',
+    title: 'Papan Sibuk 3D',
+    subtitle: 'Saklar lampu, roda gigi, laci & bel tenang ala Montessori.',
+    goalLabel: 'Calm Play',
+    pillar: 'motor-halus',
+    ageBands: ['6-12m', '1-2y', '2-3y'],
+    ageTag: '6 Bln–3 Thn',
+    isBabyTool: false,
+    stickerId: 'sticker-sensory',
+    surfaceTint: '#EBF6FF'
+  },
+  {
+    key: 'mini-kitchen',
+    title: 'Dapur Si Kecil 3D',
+    subtitle: 'Pilih bahan sehat, aduk panci & suapi karakter 3D.',
+    goalLabel: 'Role-Play',
+    pillar: 'motor-halus',
+    ageBands: ['1-2y', '2-3y', '3-5y'],
+    ageTag: '1–5 Thn',
+    isBabyTool: false,
+    stickerId: 'sticker-motor',
+    surfaceTint: '#FFF4E6'
   }
 ];

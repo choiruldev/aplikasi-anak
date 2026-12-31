@@ -396,7 +396,7 @@ export function StimulasiTab({
           <div className="home-wsc-shelf-head">
             <h2>Lanjut Main Cepat</h2>
             <button type="button" className="text-action-btn" onClick={onOpenTabSimulasi}>
-              Semua 21 Modul ›
+              Semua {SIMULATION_MODULES.length} Modul ›
             </button>
           </div>
           <div className="home-wsc-shelf-grid">

@@ -89,6 +89,8 @@ const GrossMotorPlay = lazy(() => import('./activities/GrossMotorPlay.tsx').then
 const HighContrastCards = lazy(() => import('./activities/HighContrastCards.tsx').then((m) => ({ default: m.HighContrastCards })));
 const JigsawPuzzle = lazy(() => import('./activities/JigsawPuzzle.tsx').then((m) => ({ default: m.JigsawPuzzle })));
 const MathPatterns = lazy(() => import('./activities/MathPatterns.tsx').then((m) => ({ default: m.MathPatterns })));
+const BusyBoard = lazy(() => import('./activities/BusyBoard.tsx').then((m) => ({ default: m.BusyBoard })));
+const MiniKitchen = lazy(() => import('./activities/MiniKitchen.tsx').then((m) => ({ default: m.MiniKitchen })));
 const NumberGarden = lazy(() => import('./activities/NumberGarden.tsx').then((m) => ({ default: m.NumberGarden })));
 const PeekabooAnimals = lazy(() => import('./activities/PeekabooAnimals.tsx').then((m) => ({ default: m.PeekabooAnimals })));
 const SensoryPlay = lazy(() => import('./activities/SensoryPlay.tsx').then((m) => ({ default: m.SensoryPlay })));
@@ -540,6 +542,22 @@ export function App(): JSX.Element {
         return <SyllableBuilder onComplete={(s) => handleActivityComplete('syllables', s)} />;
       case 'math-patterns':
         return <MathPatterns onComplete={(s) => handleActivityComplete('math-patterns', s)} />;
+      case 'busy-board':
+        return (
+          <BusyBoard
+            gender={settings.gender}
+            nightMode={settings.nightMode}
+            onComplete={(s) => handleActivityComplete('busy-board', s)}
+          />
+        );
+      case 'mini-kitchen':
+        return (
+          <MiniKitchen
+            gender={settings.gender}
+            nightMode={settings.nightMode}
+            onComplete={(s) => handleActivityComplete('mini-kitchen', s)}
+          />
+        );
     }
   };
 
@@ -574,6 +592,9 @@ export function App(): JSX.Element {
           toastMessage={null}
           onToggleBgm={() =>
             handleUpdateSettings({ ...settings, bgmEnabled: !settings.bgmEnabled })
+          }
+          onToggleChildLock={() =>
+            handleUpdateSettings({ ...settings, childLockExit: !settings.childLockExit })
           }
           onExit={handleExitSimulation}
           onRequestResetTimer={handleResetTimer}

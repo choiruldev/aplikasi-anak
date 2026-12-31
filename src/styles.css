@@ -11424,3 +11424,364 @@ html[data-theme='night'] .pp-body-stage-card {
 .pp-peekaboo-world.is-lavender.is-night .peek-banner-bubble {
   background: rgba(30, 28, 54, 0.88) !important;
 }
+
+/* ==========================================================================
+   2026 VIRAL EXPANSION — PARENT GATE HOLD-TO-EXIT, BUSY BOARD 3D & KITCHEN 3D
+   ========================================================================== */
+
+/* Hold-to-Exit Parent Gate Button */
+.focus-back-btn.is-locked {
+  position: relative;
+  overflow: hidden;
+  border-color: var(--accent);
+  background: var(--surface);
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.focus-back-label {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.focus-hold-fill {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--accent-soft);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 180ms ease;
+}
+
+.focus-back-btn.is-locked.is-holding .focus-hold-fill {
+  transform: scaleX(1);
+  transition: transform 1350ms linear;
+}
+
+.focus-hold-hint {
+  margin: 8px 16px 0;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 4px 16px -6px rgba(15, 30, 54, 0.12);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--ink);
+}
+
+/* Papan Sibuk 3D (Calm Montessori Busy Board ala Pok Pok) */
+.pp-busyboard-shell {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  background: var(--surface);
+  border-radius: 28px;
+  padding: 18px;
+  box-shadow: 0 8px 28px -10px rgba(15, 30, 54, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+html[data-theme='night'] .pp-busyboard-shell {
+  box-shadow: 0 10px 30px -10px rgba(3, 8, 20, 0.45);
+}
+
+.pp-busyboard-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pp-busyboard-kicker {
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.pp-busyboard-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pp-bb-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--surface-tint);
+  transition: background-color 200ms ease, transform 200ms ease;
+}
+
+.pp-bb-dot.is-lit {
+  background: var(--amber);
+  transform: scale(1.18);
+}
+
+.pp-busyboard-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (min-width: 680px) {
+  .pp-busyboard-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+
+.pp-bb-tile {
+  border: none;
+  border-radius: 24px;
+  padding: 14px 12px 13px;
+  background: var(--surface-tint);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 158px;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  transition: background-color 200ms ease;
+}
+
+.pp-bb-tile.is-lamp-on {
+  background: #fff8df;
+}
+
+html[data-theme='night'] .pp-bb-tile.is-lamp-on {
+  background: rgba(252, 211, 77, 0.14);
+}
+
+.pp-bb-tile strong {
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.pp-bb-svg {
+  width: 100%;
+  max-width: 112px;
+  height: auto;
+  display: block;
+}
+
+.pp-bb-drawer-stage {
+  position: relative;
+  width: 100%;
+  height: 98px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.pp-bb-surprise-pop {
+  position: absolute;
+  bottom: 28px;
+  z-index: 1;
+}
+
+.pp-bb-drawer-front {
+  position: relative;
+  z-index: 2;
+  width: 88%;
+  max-width: 118px;
+  height: 46px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffb48a 0%, #ea7846 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 14px -6px rgba(15, 30, 54, 0.25), inset 0 2px 2px rgba(255, 255, 255, 0.45);
+}
+
+.pp-bb-drawer-knob {
+  width: 30px;
+  height: 9px;
+  border-radius: 999px;
+  background: #fff7e6;
+  box-shadow: 0 2px 4px rgba(15, 30, 54, 0.2);
+}
+
+.pp-bb-bell-stage {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pp-bb-bell-note {
+  position: absolute;
+  top: 2px;
+  right: 14px;
+  font-size: 1.35rem;
+  pointer-events: none;
+}
+
+.pp-bb-tile.is-beads {
+  cursor: default;
+  justify-content: space-between;
+}
+
+.pp-bb-slider-track {
+  position: relative;
+  width: 100%;
+  height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  touch-action: none;
+}
+
+.pp-bb-slider-rail {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff8a8a, #ffd166, #6ee7b7, #7dd3fc, #a5b4fc);
+  box-shadow: inset 0 2px 4px rgba(15, 30, 54, 0.14);
+}
+
+.pp-bb-slider-stops {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pp-bb-stop-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 3px solid #ffffff;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(15, 30, 54, 0.16);
+  transition: transform 140ms ease;
+}
+
+.pp-bb-stop-dot.is-active {
+  transform: scale(1.22);
+}
+
+.pp-bb-slider-bead {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 34% 28%, #ffffff 0%, #ffe699 45%, #f59e0b 100%);
+  box-shadow: 0 6px 14px rgba(15, 30, 54, 0.24);
+  z-index: 3;
+  cursor: pointer;
+  pointer-events: none;
+}
+
+/* Dapur Si Kecil 3D (Mini Role-Play Cooking & Feed Chibi) */
+.pp-kitchen-card {
+  background: var(--surface);
+  border-radius: 28px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 8px 28px -10px rgba(15, 30, 54, 0.09);
+}
+
+.pp-kitchen-stage {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.pp-pot-btn {
+  position: relative;
+  border: none;
+  padding: 0;
+  background: transparent;
+  width: 100%;
+  border-radius: 24px;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: 0 12px 26px -10px rgba(15, 30, 54, 0.14);
+}
+
+.pp-kitchen-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.pp-pot-cta-pill {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #0f1e36;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(15, 30, 54, 0.14);
+}
+
+.pp-ingredients-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pp-ing-btn {
+  border: none;
+  border-radius: 20px;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  box-shadow: 0 3px 10px -4px rgba(15, 30, 54, 0.1);
+  transition: transform 140ms ease, opacity 180ms ease;
+}
+
+.pp-ing-btn.is-picked {
+  opacity: 0.45;
+  transform: scale(0.94);
+}
+
+.pp-ing-btn strong {
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink);
+}

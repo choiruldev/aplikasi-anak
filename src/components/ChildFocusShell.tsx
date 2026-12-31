@@ -1,4 +1,5 @@
-import { useState, type JSX, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
+import { Lock, LockOpen } from 'lucide-react';
 import { motion } from 'motion/react';
 import { IconLock, IconSpeaker, IconStar } from '../components/Art.tsx';
 import { LightbulbIcon } from '../components/ModuleIcons.tsx';
@@ -14,6 +15,7 @@ interface Props {
   childLockExit: boolean;
   toastMessage?: string | null;
   onToggleBgm: () => void;
+  onToggleChildLock?: () => void;
   onExit: () => void;
   onRequestResetTimer: () => void;
   children: ReactNode;
@@ -34,6 +36,7 @@ export function ChildFocusShell({
   childLockExit,
   toastMessage,
   onToggleBgm,
+  onToggleChildLock,
   onExit,
   onRequestResetTimer,
   children
@@ -43,6 +46,21 @@ export function ChildFocusShell({
   const [inputValue, setInputValue] = useState('');
   const [gateError, setGateError] = useState(false);
   const [coPlayOpen, setCoPlayOpen] = useState(false);
+  const [holdingExit, setHoldingExit] = useState(false);
+  const [holdHint, setHoldHint] = useState(false);
+
+  const holdTimerRef = useRef<number | null>(null);
+  const holdHintTimerRef = useRef<number | null>(null);
+  const holdCompletedRef = useRef(false);
+
+  const lockActive = childLockExit && !moduleMeta.isBabyTool;
+
+  useEffect(() => {
+    return () => {
+      if (holdTimerRef.current !== null) window.clearTimeout(holdTimerRef.current);
+      if (holdHintTimerRef.current !== null) window.clearTimeout(holdHintTimerRef.current);
+    };
+  }, []);
 
   const openGate = (action: 'exit' | 'reset-timer') => {
     setChallenge(makeGateChallenge());
@@ -51,12 +69,41 @@ export function ChildFocusShell({
     setGateAction(action);
   };
 
+  const cancelHoldExit = () => {
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    setHoldingExit(false);
+  };
+
+  const handleBackPointerDown = () => {
+    if (!lockActive) return;
+    holdCompletedRef.current = false;
+    setHoldingExit(true);
+    holdTimerRef.current = window.setTimeout(() => {
+      holdTimerRef.current = null;
+      holdCompletedRef.current = true;
+      setHoldingExit(false);
+      onExit();
+    }, 1350);
+  };
+
   const handleBackClick = () => {
-    if (childLockExit && !moduleMeta.isBabyTool) {
-      openGate('exit');
+    if (!lockActive) {
+      onExit();
       return;
     }
-    onExit();
+    if (holdCompletedRef.current) {
+      holdCompletedRef.current = false;
+      return;
+    }
+    setHoldHint(true);
+    if (holdHintTimerRef.current !== null) window.clearTimeout(holdHintTimerRef.current);
+    holdHintTimerRef.current = window.setTimeout(() => {
+      holdHintTimerRef.current = null;
+      setHoldHint(false);
+    }, 2400);
   };
 
   const handleGateSubmit = (e: React.FormEvent) => {
@@ -79,8 +126,26 @@ export function ChildFocusShell({
   return (
     <div className="focus-shell">
       <header className="focus-topbar">
-        <button type="button" className="focus-back-btn" onClick={handleBackClick}>
-          ← Kembali
+        <button
+          type="button"
+          className={`focus-back-btn ${lockActive ? 'is-locked' : ''} ${holdingExit ? 'is-holding' : ''}`}
+          onClick={handleBackClick}
+          onPointerDown={handleBackPointerDown}
+          onPointerUp={cancelHoldExit}
+          onPointerLeave={cancelHoldExit}
+          onPointerCancel={cancelHoldExit}
+          aria-label={lockActive ? 'Tahan tombol Kembali 1,5 detik untuk keluar' : 'Kembali ke menu'}
+        >
+          {lockActive && <span className="focus-hold-fill" aria-hidden="true" />}
+          <span className="focus-back-label">
+            {lockActive ? (
+              <>
+                <Lock size={13} strokeWidth={2.5} /> Tahan Keluar
+              </>
+            ) : (
+              '← Kembali'
+            )}
+          </span>
         </button>
 
         <div className="focus-title-group">
@@ -97,6 +162,19 @@ export function ChildFocusShell({
         </div>
 
         <div className="focus-top-actions">
+          {!moduleMeta.isBabyTool && onToggleChildLock && (
+            <button
+              type="button"
+              className={`focus-icon-btn ${childLockExit ? 'is-on' : ''}`}
+              onClick={onToggleChildLock}
+              aria-pressed={childLockExit}
+              aria-label={childLockExit ? 'Matikan Kunci Anak' : 'Aktifkan Kunci Anak (tahan tombol keluar)'}
+              title={childLockExit ? 'Kunci Anak Aktif' : 'Aktifkan Kunci Anak'}
+            >
+              {childLockExit ? <Lock size={16} /> : <LockOpen size={16} />}
+            </button>
+          )}
+
           <button
             type="button"
             className={`focus-icon-btn ${coPlayOpen ? 'is-on' : ''}`}
@@ -120,6 +198,15 @@ export function ChildFocusShell({
           )}
         </div>
       </header>
+
+      {holdHint && lockActive && (
+        <div className="focus-hold-hint" role="status">
+          <span>🔒 Mode Kunci Anak aktif — tahan tombol <strong>Tahan Keluar</strong> 1,5 detik untuk keluar.</span>
+          <button type="button" className="text-action-btn" onClick={() => openGate('exit')}>
+            Pakai Hitungan
+          </button>
+        </div>
+      )}
 
       {coPlayOpen && (
         <div className="coplay-banner" role="status">

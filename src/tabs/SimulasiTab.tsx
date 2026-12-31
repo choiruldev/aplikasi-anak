@@ -119,7 +119,7 @@ export function SimulasiTab({
         <div className="sim-wsc-title-row">
           <div>
             <h1>Ruang Main</h1>
-            <span className="muted-mini">21 modul offline · Jalur {phaseMeta?.shortLabel ?? '0–5 Thn'}</span>
+            <span className="muted-mini">{SIMULATION_MODULES.length} modul offline · Jalur {phaseMeta?.shortLabel ?? '0–5 Thn'}</span>
           </div>
           <button
             type="button"
@@ -153,7 +153,7 @@ export function SimulasiTab({
                   persistFilters({ onlyAgeMatch: false, onlyFavorites, pillarFilter });
                 }}
               >
-                Semua (21)
+                Semua ({SIMULATION_MODULES.length})
               </button>
             </div>
 
@@ -372,7 +372,7 @@ export function SimulasiTab({
               setPillarFilter('all');
             }}
           >
-            Tampilkan Semua 21 Modul
+            Tampilkan Semua {SIMULATION_MODULES.length} Modul
           </button>
         </section>
       )}

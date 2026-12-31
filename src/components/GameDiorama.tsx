@@ -33,7 +33,9 @@ const PLANET_THEMES: Record<
   'math-patterns': { skyTop: '#DBEAFE', skyBot: '#F5F9FF', hill: '#93C5FD', hillDark: '#233F70', accent: '#2563EB', accent2: '#F59E0B' },
   'baby-soother': { skyTop: '#1E2A4A', skyBot: '#2E3D6B', hill: '#243B68', hillDark: '#1A2D54', accent: '#FCD34D', accent2: '#38BDF8' },
   'high-contrast': { skyTop: '#E2E8F0', skyBot: '#F8FAFC', hill: '#CBD5E1', hillDark: '#2A364F', accent: '#0F172A', accent2: '#F59E0B' },
-  'tummy-time': { skyTop: '#D1FAE5', skyBot: '#F3FFF9', hill: '#6EE7B7', hillDark: '#1C5947', accent: '#059669', accent2: '#F59E0B' }
+  'tummy-time': { skyTop: '#D1FAE5', skyBot: '#F3FFF9', hill: '#6EE7B7', hillDark: '#1C5947', accent: '#059669', accent2: '#F59E0B' },
+  'busy-board': { skyTop: '#D8F1FF', skyBot: '#F7FCFF', hill: '#86EFAC', hillDark: '#1E5B45', accent: '#0284C7', accent2: '#F59E0B' },
+  'mini-kitchen': { skyTop: '#FFE9D6', skyBot: '#FFFBF5', hill: '#FCD34D', hillDark: '#5C4321', accent: '#F97316', accent2: '#10B981' }
 };
 
 /**
@@ -356,10 +358,42 @@ export function GameDiorama({
             </g>
           </>
         )}
+        {moduleKey === 'busy-board' && (
+          <>
+            <g className="pp-anim-orbit">
+              <circle cx={vbW * 0.42} cy={vbH * 0.56} r={isHero ? 26 : 16} fill={`url(#${uid}-clay3)`} />
+              <circle cx={vbW * 0.42} cy={vbH * 0.56} r={isHero ? 9 : 5.5} fill="#FFFFFF" />
+            </g>
+            <g className="pp-anim-float-med">
+              <circle cx={vbW * 0.62} cy={vbH * 0.44} r={isHero ? 20 : 12.5} fill={`url(#${uid}-clay2)`} />
+              <circle cx={vbW * 0.62} cy={vbH * 0.44} r={isHero ? 7 : 4.2} fill="#FFFFFF" />
+            </g>
+          </>
+        )}
+
+        {moduleKey === 'mini-kitchen' && (
+          <>
+            <g className="pp-anim-float-slow" opacity="0.86">
+              <circle cx={vbW * 0.46} cy={vbH * 0.30} r={isHero ? 11 : 6.5} fill="#FFFFFF" />
+              <circle cx={vbW * 0.56} cy={vbH * 0.24} r={isHero ? 13 : 8} fill="#FFFFFF" />
+            </g>
+            <rect
+              x={vbW * 0.34}
+              y={vbH * 0.48}
+              width={vbW * 0.32}
+              height={isHero ? 54 : 34}
+              rx={isHero ? 18 : 11}
+              fill={`url(#${uid}-clay3)`}
+            />
+            <ellipse cx={vbW * 0.5} cy={vbH * 0.48} rx={vbW * 0.16} ry={isHero ? 9 : 5.5} fill="#FFF4C2" />
+            <circle cx={vbW * 0.44} cy={vbH * 0.47} r={isHero ? 7 : 4.5} fill="#F97316" />
+            <circle cx={vbW * 0.56} cy={vbH * 0.47} r={isHero ? 7 : 4.5} fill="#10B981" />
+          </>
+        )}
       </svg>
 
       {/* For modules without bespoke SVG character above, float a luminous 3D clay emblem over the living Petit Planet sky & horizon */}
-      {!['peekaboo', 'bubblepopper', 'colors', 'numbers', 'sensory', 'balloon', 'motor'].includes(moduleKey) && (
+      {!['peekaboo', 'bubblepopper', 'colors', 'numbers', 'sensory', 'balloon', 'motor', 'busy-board', 'mini-kitchen'].includes(moduleKey) && (
         <div className="pp-diorama-emblem pp-anim-float-med">
           <SimulationIcon moduleKey={moduleKey} size={isHero ? 60 : 38} />
         </div>

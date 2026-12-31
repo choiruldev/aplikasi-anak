@@ -213,6 +213,27 @@ export const SimulationIcon: React.FC<{ moduleKey: SimulationKey; size?: number 
           <path d="M23 26H31" stroke="#D8435E" strokeWidth="2.5" strokeLinecap="round" />
         </svg>
       );
+    case 'busy-board':
+      return (
+        <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
+          <rect x="3" y="3" width="34" height="34" rx="10" fill="#E5F4FF" />
+          <circle cx="15" cy="17" r="6" fill="#0284C7" />
+          <circle cx="15" cy="17" r="2.4" fill="#FFFFFF" />
+          <circle cx="26" cy="23" r="5" fill="#F59E0B" />
+          <circle cx="26" cy="23" r="2" fill="#FFFFFF" />
+          <rect x="9" y="27" width="12" height="4" rx="2" fill="#10B981" />
+        </svg>
+      );
+    case 'mini-kitchen':
+      return (
+        <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
+          <rect x="3" y="3" width="34" height="34" rx="10" fill="#FFF2E6" />
+          <rect x="10" y="17" width="20" height="13" rx="6" fill="#0284C7" />
+          <ellipse cx="20" cy="17" rx="10" ry="3.2" fill="#FFD166" />
+          <circle cx="17" cy="12" r="2.5" fill="#F97316" />
+          <circle cx="23" cy="11" r="2.5" fill="#10B981" />
+        </svg>
+      );
   }
 };
 
