@@ -12140,7 +12140,10 @@ html[data-theme='night'] .pp-bb25-tile.is-lamp-on {
   .pp-kitten-blink,
   .pp-kitten-ear-l,
   .pp-kitten-ear-r,
-  .pp-kitten-wave {
+  .pp-kitten-wave,
+  .pp-kitten-arm-l,
+  .pp-kitten-arm-r,
+  .pp-kitten-chew {
     animation: none !important;
   }
 }
@@ -12246,4 +12249,386 @@ html[data-theme='night'] .pp-kitten-speech {
 @keyframes ppKittenWave {
   0%, 100% { transform: rotate(-6deg); }
   50% { transform: rotate(14deg); }
+}
+
+.pp-kitten-arm-l {
+  animation: ppKittenArmL 0.45s ease-in-out infinite;
+}
+
+.pp-kitten-arm-r {
+  animation: ppKittenArmR 0.45s ease-in-out infinite;
+}
+
+.pp-kitten-chew {
+  animation: ppKittenChew 0.34s ease-in-out infinite;
+}
+
+@keyframes ppKittenArmL {
+  0%, 100% { transform: rotate(-10deg); }
+  50% { transform: rotate(16deg); }
+}
+
+@keyframes ppKittenArmR {
+  0%, 100% { transform: rotate(10deg); }
+  50% { transform: rotate(-16deg); }
+}
+
+@keyframes ppKittenChew {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.32); }
+}
+
+/* --- Full-Body Talking-Tom Style Stage & Multi-Zone Hotspots --- */
+.pp-kitten-full-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  z-index: 3;
+}
+
+.pp-kitten-speech.is-full-bubble {
+  border-radius: 20px;
+  padding: 8px 14px;
+  text-align: center;
+  max-width: min(74%, 244px);
+  font-size: 0.85rem;
+  box-shadow: 0 8px 20px -8px rgba(15, 30, 54, 0.18);
+}
+
+.pp-kitten-full-actor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pp-kitten-hearts.is-full-hearts {
+  top: 4px;
+  left: auto;
+  right: 4px;
+  transform: none;
+  font-size: 1.4rem;
+}
+
+.pp-kitten-hotspot {
+  position: absolute;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  border-radius: 999px;
+}
+
+.pp-kitten-hotspot:focus-visible {
+  outline: 3px solid var(--sky-accent, #0ea5e9);
+}
+
+.pp-kitten-hotspot.is-head {
+  top: 4%;
+  left: 16%;
+  width: 68%;
+  height: 44%;
+}
+
+.pp-kitten-hotspot.is-belly {
+  top: 48%;
+  left: 27%;
+  width: 46%;
+  height: 31%;
+}
+
+.pp-kitten-hotspot.is-paw-l {
+  top: 48%;
+  left: 4%;
+  width: 24%;
+  height: 26%;
+}
+
+.pp-kitten-hotspot.is-paw-r {
+  top: 48%;
+  right: 4%;
+  width: 24%;
+  height: 26%;
+}
+
+.pp-kitten-hotspot.is-feet {
+  bottom: 2%;
+  left: 20%;
+  width: 60%;
+  height: 21%;
+}
+
+/* --- Beranda Full-Body Kitten Hero Card --- */
+.home-kitten-hero-stage {
+  position: relative;
+  min-height: 292px;
+  padding: 46px 16px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: hidden;
+  background: linear-gradient(180deg, #cbe9ff 0%, #eef8ff 68%, #f4dfc3 68%, #e4bd8f 100%);
+}
+
+.home-kitten-hero-stage.is-girl {
+  background: linear-gradient(180deg, #e7dfff 0%, #fff7ed 68%, #f5e0c6 68%, #e6c297 100%);
+}
+
+.home-kitten-hero-stage.is-dark {
+  background: linear-gradient(180deg, #162242 0%, #243461 68%, #2a243d 68%, #1d192b 100%);
+}
+
+.home-kitten-room-floor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.home-kitten-room-rug {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 220px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.56);
+  border: 3px solid rgba(255, 255, 255, 0.82);
+}
+
+.home-kitten-hero-stage.is-dark .home-kitten-room-rug {
+  background: rgba(74, 96, 158, 0.42);
+  border-color: rgba(139, 162, 230, 0.45);
+}
+
+.home-kitten-hero-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.home-kitten-quick-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.home-kitten-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* --- Full-Screen Teman Kucing 3D Game (My Talking Tom Style!) --- */
+.pp-kcare-root {
+  gap: 12px;
+}
+
+.pp-kcare-hint-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.pp-kroom-stage {
+  position: relative;
+  width: min(100%, 440px);
+  min-height: 360px;
+  border-radius: 30px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 20px 14px 16px;
+  box-shadow:
+    0 16px 34px -16px rgba(15, 30, 54, 0.24),
+    0 0 0 4px rgba(255, 255, 255, 0.75);
+}
+
+.pp-kroom-stage.is-dark {
+  box-shadow:
+    0 18px 36px -14px rgba(0, 0, 0, 0.55),
+    0 0 0 3px rgba(129, 140, 248, 0.32);
+}
+
+.pp-kroom-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.pp-kroom-actor-slot {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.pp-kroom-lamp-btn {
+  position: absolute;
+  top: 0;
+  right: 14px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.pp-kroom-lamp-cord {
+  width: 3px;
+  height: 16px;
+  background: #94a3b8;
+  border-radius: 2px;
+}
+
+.pp-kroom-lamp-bulb {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  background: #fff9db;
+  box-shadow: 0 6px 18px rgba(245, 158, 11, 0.42);
+  border: 2.5px solid #ffd166;
+}
+
+.pp-kroom-lamp-bulb.is-off {
+  background: #1e294b;
+  border-color: #6366f1;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+}
+
+.pp-kroom-flying-treat {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  z-index: 8;
+  font-size: 2.6rem;
+  pointer-events: none;
+}
+
+.pp-kroom-play-ball {
+  position: absolute;
+  bottom: 28px;
+  right: 28px;
+  z-index: 5;
+  font-size: 2.2rem;
+  pointer-events: none;
+}
+
+.pp-kcare-treat-tray {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  width: min(100%, 440px);
+}
+
+.pp-kcare-treat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-radius: 20px;
+  border: 2px solid #ffd166;
+  border-bottom-width: 4px;
+  background: #fffbeb;
+  color: #172033;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.pp-kcare-dock {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  width: min(100%, 440px);
+}
+
+.pp-kcare-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 74px;
+  padding: 10px 6px;
+  border-radius: 22px;
+  border: 2px solid rgba(15, 30, 54, 0.08);
+  border-bottom-width: 5px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 8px 18px -10px rgba(15, 30, 54, 0.16);
+}
+
+.pp-kcare-btn.is-feed.is-active {
+  background: #fff4d6;
+  border-color: #f59e0b;
+  color: #92400e;
+}
+
+.pp-kcare-btn.is-bath.is-active {
+  background: #e0f7ff;
+  border-color: #0ea5e9;
+  color: #075985;
+}
+
+.pp-kcare-btn.is-play.is-active {
+  background: #fce7f3;
+  border-color: #ec4899;
+  color: #9d174d;
+}
+
+.pp-kcare-btn.is-sleep.is-active {
+  background: #e0e7ff;
+  border-color: #6366f1;
+  color: #3730a3;
+}
+
+.pp-kcare-ico {
+  font-size: 1.55rem;
+  line-height: 1;
 }

@@ -1,4 +1,4 @@
-import { useState, type JSX } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
 import {
   Check,
   ChevronRight,
@@ -13,7 +13,11 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { GameDiorama } from '../components/GameDiorama.tsx';
-import { KittenBuddy3D } from '../components/KittenBuddy3D.tsx';
+import {
+  KittenBuddy3D,
+  type KittenMood,
+  type KittenTouchZone
+} from '../components/KittenBuddy3D.tsx';
 import { LottieSparkleBadge } from '../components/LottieSparkleBadge.tsx';
 import {
   AvatarIcon,
@@ -31,6 +35,7 @@ import {
   type SimulationKey
 } from '../data/stimulationData.ts';
 import { generateChildInsights } from '../lib/analytics.ts';
+import { playGiggleFlutter, playNote, playSuccessChime } from '../lib/audio.ts';
 import type { BabyCareData } from '../lib/babyCareStorage.ts';
 import { fireCelebrationBurst, triggerHaptic } from '../lib/confetti.ts';
 import type { AgeBand, AgeInfo } from '../lib/development.ts';
@@ -94,6 +99,55 @@ export function StimulasiTab({
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [showAllMissions, setShowAllMissions] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [heroKittenMood, setHeroKittenMood] = useState<KittenMood>(nightMode ? 'sleep' : 'wave');
+  const [heroKittenSpeech, setHeroKittenSpeech] = useState<string>(
+    `Halo ${childName}! Ketuk perut atau kepalaku yuk!`
+  );
+  const heroMoodTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setHeroKittenMood(nightMode ? 'sleep' : 'wave');
+    const t = window.setTimeout(() => {
+      if (!nightMode) setHeroKittenMood('idle');
+    }, 1800);
+    return () => {
+      window.clearTimeout(t);
+      if (heroMoodTimerRef.current !== null) window.clearTimeout(heroMoodTimerRef.current);
+    };
+  }, [nightMode]);
+
+  function handleHeroKittenZone(zone: KittenTouchZone): void {
+    const lines: Record<KittenTouchZone, string> = {
+      head: 'Meong~ Enak dielus!',
+      belly: 'Hihihi! Geli perutku!',
+      paw: 'Tos dulu! Hai!',
+      feet: 'Hup! Lompat tinggi!'
+    };
+    setHeroKittenSpeech(lines[zone]);
+  }
+
+  function handleHeroQuickFeed(): void {
+    if (heroMoodTimerRef.current !== null) window.clearTimeout(heroMoodTimerRef.current);
+    triggerHaptic('success');
+    playNote(523.25, 0.14);
+    window.setTimeout(() => playSuccessChime(), 220);
+    setHeroKittenMood('eat');
+    setHeroKittenSpeech('Slurp! Susu hangatnya enak!');
+    heroMoodTimerRef.current = window.setTimeout(() => {
+      setHeroKittenMood(nightMode ? 'sleep' : 'idle');
+    }, 2000);
+  }
+
+  function handleHeroQuickDance(): void {
+    if (heroMoodTimerRef.current !== null) window.clearTimeout(heroMoodTimerRef.current);
+    triggerHaptic('tap');
+    playGiggleFlutter();
+    setHeroKittenMood('dance');
+    setHeroKittenSpeech('Asyik! Ayo joget bareng!');
+    heroMoodTimerRef.current = window.setTimeout(() => {
+      setHeroKittenMood(nightMode ? 'sleep' : 'idle');
+    }, 2800);
+  }
 
   const today = todayKey();
   const greeting = getGreetingInfo();
@@ -165,11 +219,6 @@ export function StimulasiTab({
         transition={{ duration: 0.24, ease: 'easeOut' }}
       >
         <div className="home-wsc-greeting-wrap">
-          <KittenBuddy3D
-            gender={gender}
-            mood={nightMode || greeting.period === 'night' ? 'sleep' : 'wave'}
-            size={74}
-          />
           <div className="home-wsc-greeting-text">
             <span className="home-wsc-kicker">
               <GreetingIcon size={13} strokeWidth={2.4} />
@@ -214,34 +263,64 @@ export function StimulasiTab({
         </div>
       </motion.header>
 
-      {/* 2. Primary 12-Col Bento: Full-Bleed Storybook Hero (Left) + Ribbon Metrics & Daily Quest (Right) */}
+      {/* 2. Primary 12-Col Bento: Full-Body Talking-Tom Kitten Hero (Left) + Ribbon Metrics & Daily Quest (Right) */}
       <div className="home-wsc-bento">
         <motion.section
-          className="home-wsc-story-hero"
+          className="home-wsc-story-hero home-kitten-hero-card"
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.28, delay: 0.04, ease: 'easeOut' }}
+          aria-label="Teman Kucing Interaktif Miko"
         >
-          <div className="home-wsc-story-stage">
-            <GameDiorama
-              moduleKey={insights.recommendedSim.key}
-              variant="hero"
-              isNight={nightMode}
-              palette={gender === 'girl' ? 'lavender' : 'sky'}
-            />
+          <div
+            className={`home-kitten-hero-stage ${gender === 'girl' ? 'is-girl' : 'is-boy'} ${nightMode ? 'is-dark' : ''}`}
+          >
+            {/* Living 2.5D Mini Room Floor & Rug */}
+            <div className="home-kitten-room-floor" aria-hidden="true">
+              <span className="home-kitten-room-rug" />
+            </div>
 
             <span className="home-wsc-story-badge">
               <Sparkles size={12} strokeWidth={2.4} />
-              {insights.priorityPillar ? `Fokus ${PILLAR_LABELS[insights.priorityPillar]}` : `Pilihan ${activePhase.shortLabel}`}
+              Teman Kucing 3D · Sentuh Miko!
             </span>
+
+            <KittenBuddy3D
+              variant="full"
+              size={198}
+              gender={gender}
+              mood={heroKittenMood}
+              speech={heroKittenSpeech}
+              onZoneTap={handleHeroKittenZone}
+            />
           </div>
 
-          <div className="home-wsc-story-footer">
-            <div className="home-wsc-story-copy">
-              <h2>{insights.recommendedSim.title}</h2>
-              <p>
-                {insights.recommendedSim.subtitle} · {insights.recommendedSim.ageTag}
-              </p>
+          <div className="home-wsc-story-footer home-kitten-hero-footer">
+            <div className="home-kitten-quick-row">
+              <motion.button
+                type="button"
+                className="home-kitten-mini-btn"
+                whileTap={{ scale: 0.94 }}
+                onClick={handleHeroQuickFeed}
+              >
+                <span aria-hidden="true">🥛</span> Kasih Susu
+              </motion.button>
+              <motion.button
+                type="button"
+                className="home-kitten-mini-btn"
+                whileTap={{ scale: 0.94 }}
+                onClick={handleHeroQuickDance}
+              >
+                <span aria-hidden="true">🎵</span> Joget
+              </motion.button>
+              <motion.button
+                type="button"
+                className="home-kitten-mini-btn"
+                whileTap={{ scale: 0.94 }}
+                onClick={() => onOpenSimulation(insights.recommendedSim.key)}
+              >
+                <span aria-hidden="true">🎮</span> {insights.recommendedSim.title}
+              </motion.button>
             </div>
 
             <motion.button
@@ -249,10 +328,10 @@ export function StimulasiTab({
               className="btn-primary-calm home-wsc-play-cta"
               whileTap={{ scale: 0.97 }}
               transition={SPRING_SNAPPY}
-              onClick={() => onOpenSimulation(insights.recommendedSim.key)}
+              onClick={() => onOpenSimulation('kitten-care')}
             >
               <Play size={15} fill="currentColor" strokeWidth={2} />
-              <span>Main Sekarang</span>
+              <span>Main &amp; Rawat Miko Penuh</span>
             </motion.button>
           </div>
         </motion.section>

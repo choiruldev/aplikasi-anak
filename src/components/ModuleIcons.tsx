@@ -234,6 +234,19 @@ export const SimulationIcon: React.FC<{ moduleKey: SimulationKey; size?: number 
           <circle cx="23" cy="11" r="2.5" fill="#10B981" />
         </svg>
       );
+    case 'kitten-care':
+      return (
+        <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
+          <rect x="3" y="3" width="34" height="34" rx="10" fill="#FFF4E4" />
+          <path d="M12 17L10 9L17 13Z" fill="#F08A4B" />
+          <path d="M28 17L30 9L23 13Z" fill="#F08A4B" />
+          <ellipse cx="20" cy="22" rx="11" ry="9.5" fill="#FFE6C7" />
+          <circle cx="16" cy="21" r="1.8" fill="#172033" />
+          <circle cx="24" cy="21" r="1.8" fill="#172033" />
+          <ellipse cx="20" cy="24" rx="1.7" ry="1.2" fill="#FF7A93" />
+          <circle cx="20" cy="31" r="2.4" fill="#FFD166" />
+        </svg>
+      );
   }
 };
 

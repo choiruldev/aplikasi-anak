@@ -20,11 +20,12 @@ test('all 6 age phases have missions and milestones', () => {
 
 test('mission linkedSimulation keys exist in SIMULATION_MODULES and IDs are unique', () => {
   const moduleKeys = new Set(SIMULATION_MODULES.map((s) => s.key));
-  assert.equal(moduleKeys.size, 23);
+  assert.equal(moduleKeys.size, 24);
   assert.ok(moduleKeys.has('busy-board'));
   assert.ok(moduleKeys.has('mini-kitchen'));
+  assert.ok(moduleKeys.has('kitten-care'));
   assert.equal(SIMULATION_MODULES.filter((s) => s.isBabyTool).length, 3);
-  assert.equal(SIMULATION_MODULES.filter((s) => !s.isBabyTool).length, 20);
+  assert.equal(SIMULATION_MODULES.filter((s) => !s.isBabyTool).length, 21);
 
   for (const m of STIMULATION_MISSIONS) {
     if (m.linkedSimulation) {

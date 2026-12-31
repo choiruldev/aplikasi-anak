@@ -23,7 +23,8 @@ export type SimulationKey =
   | 'syllables'
   | 'math-patterns'
   | 'busy-board'
-  | 'mini-kitchen';
+  | 'mini-kitchen'
+  | 'kitten-care';
 
 export interface AgePhaseMeta {
   id: AgeBand;
@@ -781,5 +782,17 @@ export const SIMULATION_MODULES: SimulationModuleMeta[] = [
     isBabyTool: false,
     stickerId: 'sticker-motor',
     surfaceTint: '#FFF4E6'
+  },
+  {
+    key: 'kitten-care',
+    title: 'Teman Kucing 3D',
+    subtitle: 'Elus, gelitik perut, kasih makan, mandi busa & joget bareng Miko!',
+    goalLabel: 'Rawat & Main',
+    pillar: 'bahasa',
+    ageBands: ['6-12m', '1-2y', '2-3y', '3-5y'],
+    ageTag: '6 Bln–5 Thn',
+    isBabyTool: false,
+    stickerId: 'sticker-peekaboo',
+    surfaceTint: '#FFF5E8'
   }
 ];

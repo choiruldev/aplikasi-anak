@@ -1,27 +1,49 @@
-import { useId, useState, type JSX } from 'react';
+import { useEffect, useId, useRef, useState, type JSX } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { playGiggleFlutter, playRealAnimalSfx } from '../lib/audio.ts';
+import {
+  playBubblePop,
+  playGiggleFlutter,
+  playRealAnimalSfx,
+  playSuccessChime
+} from '../lib/audio.ts';
 import { triggerHaptic } from '../lib/confetti.ts';
 import type { ChildGender } from '../lib/storage.ts';
 
-export type KittenMood = 'idle' | 'wave' | 'happy' | 'cheer' | 'curious' | 'sleep';
+export type KittenMood =
+  | 'idle'
+  | 'wave'
+  | 'happy'
+  | 'cheer'
+  | 'curious'
+  | 'sleep'
+  | 'tickle'
+  | 'eat'
+  | 'bath'
+  | 'dance';
+
+export type KittenTouchZone = 'head' | 'belly' | 'paw' | 'feet';
 
 interface Props {
   mood?: KittenMood;
+  /** Rendered height in pixels (width auto-scales proportionally to 0.76 * height for full-body standing pose). */
   size?: number;
   gender?: ChildGender;
   speech?: string;
   interactive?: boolean;
+  /** 'full' enables multi-zone touch (head, belly, paws, feet like Talking Tom) and larger floating reactions. */
+  variant?: 'mini' | 'full';
+  onZoneTap?: (zone: KittenTouchZone) => void;
   className?: string;
 }
 
 const SPRING_BOUNCY = { type: 'spring' as const, stiffness: 320, damping: 16 };
 
 /**
- * 2.5D/3D Clay Baby Kitten Mascot ("Miko") — Cilukba's adorable living companion.
- * Soft baby-schema proportions (plump cream-apricot kitten, big sparkling eyes,
- * swishing tail, wiggling ears, golden-star Petit Planet collar).
- * 100% GPU-composited CSS + Motion transforms for butter-smooth 60fps zero-lag play.
+ * Full-Body Standing 2.5D/3D Clay Baby Kitten Mascot ("Miko") — inspired by My Talking Tom
+ * blended with Petit Planet's soft 3D clay toy aesthetic.
+ * Upright full body: big baby-schema head, expressive ears, round ticklish tummy,
+ * two waving arms with pink paw pads, two sturdy standing legs & paws, and swishing tail.
+ * 100% GPU-composited transforms & opacity for smooth 60fps mobile performance.
  */
 export function KittenBuddy3D({
   mood = 'idle',
@@ -29,61 +51,518 @@ export function KittenBuddy3D({
   gender = 'boy',
   speech,
   interactive = true,
+  variant = 'mini',
+  onZoneTap,
   className = ''
 }: Props): JSX.Element {
-  const [petTick, setPetTick] = useState(0);
-  const [petActive, setPetActive] = useState(false);
+  const [tapTick, setTapTick] = useState(0);
+  const [localMood, setLocalMood] = useState<KittenMood | null>(null);
+  const [floatingBadge, setFloatingBadge] = useState('✨💛');
+  const resetTimerRef = useRef<number | null>(null);
 
   const rawId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  const uid = `kitbud-${rawId}`;
+  const uid = `kitfull-${rawId}`;
   const isGirl = gender === 'girl';
+  const isFull = variant === 'full';
 
-  const effectiveMood: KittenMood = petActive ? 'cheer' : mood;
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current !== null) window.clearTimeout(resetTimerRef.current);
+    };
+  }, []);
+
+  const effectiveMood: KittenMood = localMood ?? mood;
   const collarTop = isGirl ? '#A5B4FC' : '#58C4F6';
   const collarBot = isGirl ? '#5B6BF0' : '#0284C7';
 
-  function handlePet(): void {
+  function triggerZone(zone: KittenTouchZone): void {
     if (!interactive) return;
-    triggerHaptic('tap');
-    setPetTick((t) => t + 1);
-    setPetActive(true);
-    if (petTick % 2 === 0) {
+    if (resetTimerRef.current !== null) window.clearTimeout(resetTimerRef.current);
+
+    triggerHaptic(zone === 'feet' ? 'success' : 'tap');
+    setTapTick((t) => t + 1);
+
+    if (zone === 'head') {
+      setLocalMood('happy');
+      setFloatingBadge('💛✨');
       playRealAnimalSfx('cat');
-    } else {
+    } else if (zone === 'belly') {
+      setLocalMood('tickle');
+      setFloatingBadge('😆✨');
       playGiggleFlutter();
+    } else if (zone === 'paw') {
+      setLocalMood('wave');
+      setFloatingBadge('👋⭐');
+      playBubblePop(540);
+    } else {
+      setLocalMood('cheer');
+      setFloatingBadge('🚀✨');
+      playSuccessChime();
     }
-    window.setTimeout(() => setPetActive(false), 900);
+
+    onZoneTap?.(zone);
+
+    resetTimerRef.current = window.setTimeout(() => {
+      resetTimerRef.current = null;
+      setLocalMood(null);
+    }, 1050);
   }
 
   const isJumping = effectiveMood === 'cheer';
-  const isHappyEyes = effectiveMood === 'happy' || effectiveMood === 'cheer';
+  const isTickled = effectiveMood === 'tickle';
+  const isDancing = effectiveMood === 'dance';
+  const isEating = effectiveMood === 'eat';
+  const isBathing = effectiveMood === 'bath';
+  const isHappyEyes =
+    effectiveMood === 'happy' ||
+    effectiveMood === 'cheer' ||
+    effectiveMood === 'dance' ||
+    effectiveMood === 'eat';
   const isSleeping = effectiveMood === 'sleep';
   const isCurious = effectiveMood === 'curious';
-  const isWaving = effectiveMood === 'wave' || effectiveMood === 'cheer';
+  const isWaving = effectiveMood === 'wave' || effectiveMood === 'cheer' || effectiveMood === 'dance';
 
+  // Full-body upright aspect ratio: viewBox 200 x 264 -> width = size * 0.76
+  const svgHeight = size;
+  const svgWidth = Math.round(size * 0.76);
+
+  const bodyMotion = isJumping
+    ? { y: [0, -18, 0, -8, 0], scaleY: [1, 1.07, 0.93, 1.03, 1], rotate: 0 }
+    : isTickled
+      ? { rotate: [0, -6, 6, -5, 5, 0], scaleX: [1, 1.04, 0.97, 1.03, 1], y: [0, -4, 0] }
+      : isDancing
+        ? { rotate: [-5, 5, -5, 5, 0], y: [0, -10, 0, -10, 0], scaleY: [1, 1.04, 0.96, 1.04, 1] }
+        : isEating
+          ? { y: [0, -3, 0, -3, 0], scaleY: [1, 1.02, 0.99, 1.02, 1], rotate: 0 }
+          : isCurious
+            ? { rotate: [0, -5, -5, 0], y: 0 }
+            : { y: 0, rotate: 0, scaleY: 1, scaleX: 1 };
+
+  const bodyTransition =
+    isJumping || isTickled || isDancing || isEating
+      ? {
+          duration: isDancing ? 1.15 : 0.75,
+          ease: 'easeInOut' as const,
+          repeat: isDancing ? Infinity : 0
+        }
+      : SPRING_BOUNCY;
+
+  const svgContent = (
+    <svg
+      viewBox="0 0 200 264"
+      width={svgWidth}
+      height={svgHeight}
+      className="pp-kitten-svg"
+      aria-hidden="true"
+    >
+      <defs>
+        {/* Warm Milky-Apricot 3D Clay Fur */}
+        <radialGradient id={`${uid}-fur`} cx="35%" cy="24%" r="76%">
+          <stop offset="0%" stopColor="#FFFDF9" />
+          <stop offset="56%" stopColor="#FFE6C7" />
+          <stop offset="100%" stopColor="#E4A774" />
+        </radialGradient>
+        {/* Soft Apricot-Orange Calico Patch */}
+        <radialGradient id={`${uid}-patch`} cx="38%" cy="28%" r="74%">
+          <stop offset="0%" stopColor="#FFBE82" />
+          <stop offset="65%" stopColor="#F08A4B" />
+          <stop offset="100%" stopColor="#C86126" />
+        </radialGradient>
+        {/* Soft Cream Tummy */}
+        <radialGradient id={`${uid}-belly`} cx="40%" cy="24%" r="76%">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="72%" stopColor="#FFF6EA" />
+          <stop offset="100%" stopColor="#F6DEC2" />
+        </radialGradient>
+        {/* Rosy Blush */}
+        <radialGradient id={`${uid}-blush`} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#FF85A1" stopOpacity="0.7" />
+          <stop offset="100%" stopColor="#FF85A1" stopOpacity="0" />
+        </radialGradient>
+        {/* Glossy Big Baby-Kitten Eyes */}
+        <radialGradient id={`${uid}-eye`} cx="50%" cy="74%" r="58%">
+          <stop offset="0%" stopColor={isGirl ? '#6D5BB0' : '#3B6DA6'} />
+          <stop offset="56%" stopColor="#162033" />
+          <stop offset="100%" stopColor="#0D1422" />
+        </radialGradient>
+        {/* Petit Planet Collar */}
+        <linearGradient id={`${uid}-collar`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor={collarTop} />
+          <stop offset="100%" stopColor={collarBot} />
+        </linearGradient>
+        {/* Golden Bell */}
+        <radialGradient id={`${uid}-bell`} cx="34%" cy="26%" r="72%">
+          <stop offset="0%" stopColor="#FFF8C4" />
+          <stop offset="58%" stopColor="#FFD166" />
+          <stop offset="100%" stopColor="#D9820B" />
+        </radialGradient>
+        {/* Soap Bubble Gradient for Bath Mood */}
+        <radialGradient id={`${uid}-soap`} cx="30%" cy="26%" r="70%">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
+          <stop offset="48%" stopColor="#93E5FF" stopOpacity="0.58" />
+          <stop offset="100%" stopColor="#F472B6" stopOpacity="0.48" />
+        </radialGradient>
+      </defs>
+
+      {/* Soft Ground Contact Shadow beneath both standing feet */}
+      <ellipse
+        cx="100"
+        cy="251"
+        rx={isJumping ? 34 : 52}
+        ry={isJumping ? 7 : 11}
+        fill="#0F1E36"
+        opacity={isJumping ? '0.1' : '0.17'}
+      />
+
+      {/* Swishing Upright Fluffy Tail behind body */}
+      <g className="pp-kitten-tail" style={{ transformOrigin: '132px 196px' }}>
+        <path
+          d="M132 198C164 196 184 170 176 144C171 129 154 134 158 148C162 162 150 178 130 182Z"
+          fill={`url(#${uid}-patch)`}
+        />
+        <circle cx="168" cy="142" r="9.5" fill="#FFFDF9" opacity="0.95" />
+      </g>
+
+      {/* FULL-BODY STANDING KITTEN */}
+      <g className="pp-chibi-breathe">
+        {/* === LOWER BODY: TWO STURDY STANDING LEGS & CUTE PAWS === */}
+        <g>
+          {/* Left Standing Leg */}
+          <rect x="65" y="196" width="28" height="44" rx="14" fill={`url(#${uid}-fur)`} />
+          {/* Left Foot Paw */}
+          <ellipse cx="77" cy="239" rx="19" ry="12" fill={`url(#${uid}-fur)`} />
+          <ellipse cx="77" cy="242" rx="9" ry="5" fill="#FFB8C8" opacity="0.72" />
+          <circle cx="67" cy="236" r="3.4" fill="#FFB8C8" opacity="0.65" />
+          <circle cx="77" cy="234" r="3.6" fill="#FFB8C8" opacity="0.65" />
+          <circle cx="87" cy="236" r="3.4" fill="#FFB8C8" opacity="0.65" />
+
+          {/* Right Standing Leg */}
+          <rect x="107" y="196" width="28" height="44" rx="14" fill={`url(#${uid}-fur)`} />
+          {/* Right Foot Paw */}
+          <ellipse cx="123" cy="239" rx="19" ry="12" fill={`url(#${uid}-fur)`} />
+          <ellipse cx="123" cy="242" rx="9" ry="5" fill="#FFB8C8" opacity="0.72" />
+          <circle cx="113" cy="236" r="3.4" fill="#FFB8C8" opacity="0.65" />
+          <circle cx="123" cy="234" r="3.6" fill="#FFB8C8" opacity="0.65" />
+          <circle cx="133" cy="236" r="3.4" fill="#FFB8C8" opacity="0.65" />
+        </g>
+
+        {/* === LEFT ARM (Raises when jumping / dancing / tickled!) === */}
+        <g
+          className={isDancing || isTickled ? 'pp-kitten-arm-l' : ''}
+          style={{ transformOrigin: '60px 146px' }}
+        >
+          <ellipse
+            cx={isJumping || isDancing ? 39 : isTickled ? 48 : 47}
+            cy={isJumping || isDancing ? 128 : isTickled ? 156 : 164}
+            rx="15"
+            ry="25"
+            transform={
+              isJumping || isDancing
+                ? 'rotate(48 39 128)'
+                : isTickled
+                  ? 'rotate(-24 48 156)'
+                  : 'rotate(20 47 164)'
+            }
+            fill={`url(#${uid}-fur)`}
+          />
+          <circle
+            cx={isJumping || isDancing ? 28 : 43}
+            cy={isJumping || isDancing ? 116 : 178}
+            r="6.5"
+            fill="#FFB8C8"
+            opacity="0.78"
+          />
+        </g>
+
+        {/* === UPRIGHT PLUMP PEAR-SHAPED TORSO & SOFT TUMMY === */}
+        <path
+          d="M54 152C54 126 73 114 100 114C127 114 146 126 146 152C149 184 142 214 100 214C58 214 51 184 54 152Z"
+          fill={`url(#${uid}-fur)`}
+        />
+        {/* Soft Apricot Side Patch */}
+        <path
+          d="M132 150C143 156 147 174 140 190C132 184 128 168 132 150Z"
+          fill={`url(#${uid}-patch)`}
+          opacity="0.72"
+        />
+        {/* Big Soft Cream Ticklish Belly */}
+        <ellipse cx="100" cy="172" rx="31" ry="33" fill={`url(#${uid}-belly)`} />
+        {/* Cute Subtle Belly Highlight */}
+        <ellipse cx="90" cy="158" rx="10" ry="6" fill="#FFFFFF" opacity="0.65" transform="rotate(-18 90 158)" />
+
+        {/* === RIGHT ARM (Waves Hello / High-Five!) === */}
+        <g
+          className={isWaving ? 'pp-kitten-wave' : isTickled ? 'pp-kitten-arm-r' : ''}
+          style={{ transformOrigin: '140px 146px' }}
+        >
+          <ellipse
+            cx={isWaving ? 162 : isTickled ? 152 : 153}
+            cy={isWaving ? 126 : isTickled ? 156 : 164}
+            rx="15"
+            ry="25"
+            transform={
+              isWaving
+                ? 'rotate(-48 162 126)'
+                : isTickled
+                  ? 'rotate(24 152 156)'
+                  : 'rotate(-20 153 164)'
+            }
+            fill={`url(#${uid}-fur)`}
+          />
+          <circle
+            cx={isWaving ? 173 : 157}
+            cy={isWaving ? 114 : 178}
+            r="6.5"
+            fill="#FFB8C8"
+            opacity="0.82"
+          />
+        </g>
+
+        {/* === PETIT PLANET COLLAR + GOLDEN BELL === */}
+        <path
+          d="M66 118Q100 134 134 118"
+          stroke={`url(#${uid}-collar)`}
+          strokeWidth="12"
+          strokeLinecap="round"
+          fill="none"
+        />
+        <circle cx="100" cy="133" r="10.5" fill={`url(#${uid}-bell)`} />
+        <path d="M95 135Q100 139 105 135" stroke="#9A5B06" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+        <ellipse cx="96.5" cy="129.5" rx="3.5" ry="2" fill="#FFFFFF" opacity="0.75" />
+
+        {/* === BIG EXPRESSIVE KITTEN HEAD & WIGGLING EARS === */}
+        <g className="pp-kitten-ear-l" style={{ transformOrigin: '58px 54px' }}>
+          <path d="M38 68C30 34 38 14 55 18C68 21 80 37 80 54Z" fill={`url(#${uid}-patch)`} />
+          <path d="M46 57C41 38 46 27 55 29C63 31 70 40 70 52Z" fill="#FFB8C8" />
+        </g>
+        <g className="pp-kitten-ear-r" style={{ transformOrigin: '142px 54px' }}>
+          <path d="M162 68C170 34 162 14 145 18C132 21 120 37 120 54Z" fill={`url(#${uid}-patch)`} />
+          <path d="M154 57C159 38 154 27 145 29C137 31 130 40 130 52Z" fill="#FFB8C8" />
+        </g>
+
+        {/* Big Chubby 3D Head */}
+        <ellipse cx="100" cy="76" rx="62" ry="52" fill={`url(#${uid}-fur)`} />
+
+        {/* Calico / Tabby Forehead Patch & Stripes */}
+        <path
+          d="M72 28C89 22 111 22 128 28C120 44 109 47 100 47C91 47 80 44 72 28Z"
+          fill={`url(#${uid}-patch)`}
+          opacity="0.9"
+        />
+        <path
+          d="M100 27V41M89 30L92 40M111 30L108 40"
+          stroke="#B9541C"
+          strokeWidth="3.6"
+          strokeLinecap="round"
+          opacity="0.52"
+        />
+
+        {/* Girl Cute Pink Ear Bow */}
+        {isGirl && (
+          <g transform="translate(138, 38) rotate(22)">
+            <ellipse cx="-8.5" cy="0" rx="8.5" ry="6" fill="#F472B6" />
+            <ellipse cx="8.5" cy="0" rx="8.5" ry="6" fill="#F472B6" />
+            <circle cx="0" cy="0" r="4.8" fill="#FFD166" />
+          </g>
+        )}
+
+        {/* Glossy 3D Forehead Specular Highlight */}
+        <ellipse
+          cx="75"
+          cy="48"
+          rx="17"
+          ry="7"
+          fill="#FFFFFF"
+          opacity="0.55"
+          transform="rotate(-18 75 48)"
+        />
+
+        {/* Soft Rosy Blush Cheeks */}
+        <ellipse cx="56" cy="90" rx="14" ry="8.5" fill={`url(#${uid}-blush)`} />
+        <ellipse cx="144" cy="90" rx="14" ry="8.5" fill={`url(#${uid}-blush)`} />
+
+        {/* === EXPRESSIVE EYES === */}
+        {isSleeping ? (
+          <>
+            <path d="M62 78Q74 86 86 78" stroke="#3E2723" strokeWidth="4.4" strokeLinecap="round" fill="none" />
+            <path d="M114 78Q126 86 138 78" stroke="#3E2723" strokeWidth="4.4" strokeLinecap="round" fill="none" />
+            <text x="150" y="42" fontSize="20" fontWeight="800" fill="#6366F1" className="pp-anim-float-slow">z</text>
+            <text x="166" y="24" fontSize="15" fontWeight="800" fill="#818CF8" className="pp-anim-float-med">z</text>
+          </>
+        ) : isTickled ? (
+          <>
+            {/* Laughing > < squint eyes */}
+            <path d="M64 70L82 78L64 86" stroke="#172033" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <path d="M136 70L118 78L136 86" stroke="#172033" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          </>
+        ) : isHappyEyes ? (
+          <>
+            <path d="M62 80Q74 64 86 80" stroke="#172033" strokeWidth="5" strokeLinecap="round" fill="none" />
+            <path d="M114 80Q126 64 138 80" stroke="#172033" strokeWidth="5" strokeLinecap="round" fill="none" />
+          </>
+        ) : (
+          <g className="pp-kitten-blink" style={{ transformOrigin: '100px 76px' }}>
+            <ellipse cx="74" cy="76" rx="13" ry="15" fill={`url(#${uid}-eye)`} />
+            <circle cx="69.5" cy="70" r="5.4" fill="#FFFFFF" />
+            <circle cx="78.5" cy="81.5" r="2.2" fill="#FFFFFF" opacity="0.88" />
+
+            <ellipse cx="126" cy="76" rx="13" ry="15" fill={`url(#${uid}-eye)`} />
+            <circle cx="121.5" cy="70" r="5.4" fill="#FFFFFF" />
+            <circle cx="130.5" cy="81.5" r="2.2" fill="#FFFFFF" opacity="0.88" />
+          </g>
+        )}
+
+        {/* Tiny Pink Nose + Expressive Mouth */}
+        <ellipse cx="100" cy="89" rx="6.2" ry="4.4" fill="#FF7A93" />
+        {isEating ? (
+          <g className="pp-kitten-chew" style={{ transformOrigin: '100px 98px' }}>
+            <ellipse cx="100" cy="99" rx="11" ry="8.5" fill="#7D2D3B" />
+            <ellipse cx="100" cy="103" rx="6" ry="3.5" fill="#FF8FA3" />
+          </g>
+        ) : isJumping || isTickled || isDancing ? (
+          <>
+            <path d="M86 94Q100 112 114 94Z" fill="#7D2D3B" />
+            <path d="M92 102Q100 108 108 102Q100 99 92 102Z" fill="#FF8FA3" />
+          </>
+        ) : (
+          <path
+            d="M100 93.5V98.5M100 98.5C94.5 103.5 88 102 86 98.5M100 98.5C105.5 103.5 112 102 114 98.5"
+            stroke="#6B3728"
+            strokeWidth="3.8"
+            strokeLinecap="round"
+            fill="none"
+          />
+        )}
+
+        {/* Soft Whiskers */}
+        <g stroke="#B87A52" strokeWidth="3" strokeLinecap="round" opacity="0.62">
+          <line x1="25" y1="81" x2="44" y2="84" />
+          <line x1="27" y1="93" x2="44" y2="91" />
+          <line x1="175" y1="81" x2="156" y2="84" />
+          <line x1="173" y1="93" x2="156" y2="91" />
+        </g>
+
+        {/* Sparkling Iridescent Bubbles Overlay when Bathing */}
+        {isBathing && (
+          <g className="pp-anim-float-med">
+            <circle cx="52" cy="52" r="14" fill={`url(#${uid}-soap)`} stroke="#FFFFFF" strokeWidth="1.5" />
+            <circle cx="48" cy="47" r="4" fill="#FFFFFF" opacity="0.88" />
+            <circle cx="148" cy="146" r="16" fill={`url(#${uid}-soap)`} stroke="#FFFFFF" strokeWidth="1.5" />
+            <circle cx="143" cy="141" r="4.5" fill="#FFFFFF" opacity="0.88" />
+            <circle cx="64" cy="186" r="12" fill={`url(#${uid}-soap)`} stroke="#FFFFFF" strokeWidth="1.5" />
+            <circle cx="136" cy="56" r="10" fill={`url(#${uid}-soap)`} stroke="#FFFFFF" strokeWidth="1.2" />
+            <circle cx="102" cy="24" r="11" fill={`url(#${uid}-soap)`} stroke="#FFFFFF" strokeWidth="1.4" />
+          </g>
+        )}
+
+        {/* Music Notes Overlay when Dancing */}
+        {isDancing && (
+          <g className="pp-anim-float-slow" aria-hidden="true">
+            <text x="16" y="64" fontSize="22" fontWeight="800" fill="#F59E0B">♪</text>
+            <text x="166" y="54" fontSize="24" fontWeight="800" fill="#0EA5E9">♫</text>
+          </g>
+        )}
+      </g>
+    </svg>
+  );
+
+  if (isFull) {
+    return (
+      <div className={`pp-kitten-full-stage ${className}`.trim()}>
+        {speech && (
+          <motion.div
+            key={speech}
+            className="pp-kitten-speech is-full-bubble"
+            initial={{ opacity: 0, y: 6, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.22 }}
+          >
+            {speech}
+          </motion.div>
+        )}
+
+        <motion.div
+          className="pp-kitten-full-actor"
+          style={{ width: svgWidth, height: svgHeight }}
+          animate={bodyMotion}
+          transition={bodyTransition}
+        >
+          <AnimatePresence>
+            {localMood !== null && (
+              <motion.span
+                key={tapTick}
+                className="pp-kitten-hearts is-full-hearts"
+                initial={{ opacity: 0, y: 12, scale: 0.6 }}
+                animate={{ opacity: [0, 1, 1, 0], y: -26, scale: 1.25 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.9, ease: 'easeOut' }}
+                aria-hidden="true"
+              >
+                {floatingBadge}
+              </motion.span>
+            )}
+          </AnimatePresence>
+
+          {svgContent}
+
+          {/* Talking-Tom Style Multi-Zone Interactive Hit Areas */}
+          {interactive && (
+            <>
+              <button
+                type="button"
+                className="pp-kitten-hotspot is-head"
+                onClick={() => triggerZone('head')}
+                aria-label="Elus kepala anak kucing Miko"
+              />
+              <button
+                type="button"
+                className="pp-kitten-hotspot is-belly"
+                onClick={() => triggerZone('belly')}
+                aria-label="Gelitik perut anak kucing Miko"
+              />
+              <button
+                type="button"
+                className="pp-kitten-hotspot is-paw-l"
+                onClick={() => triggerZone('paw')}
+                aria-label="Tos tangan kiri anak kucing Miko"
+              />
+              <button
+                type="button"
+                className="pp-kitten-hotspot is-paw-r"
+                onClick={() => triggerZone('paw')}
+                aria-label="Tos tangan kanan anak kucing Miko"
+              />
+              <button
+                type="button"
+                className="pp-kitten-hotspot is-feet"
+                onClick={() => triggerZone('feet')}
+                aria-label="Ketuk kaki anak kucing Miko supaya melompat"
+              />
+            </>
+          )}
+        </motion.div>
+      </div>
+    );
+  }
+
+  // Mini full-body companion mode (used inside games alongside speech bubble)
   return (
     <div className={`pp-kitten-wrap ${className}`.trim()}>
       <motion.button
         type="button"
         className="pp-kitten-btn"
-        style={{ width: size, height: size }}
-        onClick={handlePet}
+        style={{ width: svgWidth, height: svgHeight }}
+        onClick={() => triggerZone(tapTick % 2 === 0 ? 'head' : 'belly')}
         whileTap={interactive ? { scale: 0.9 } : undefined}
-        animate={
-          isJumping
-            ? { y: [0, -10, 0, -5, 0], scaleY: [1, 1.07, 0.94, 1.03, 1] }
-            : isCurious
-              ? { rotate: [0, -6, -6, 0] }
-              : { y: 0, rotate: 0, scaleY: 1 }
-        }
-        transition={isJumping ? { duration: 0.65, ease: 'easeOut' } : SPRING_BOUNCY}
+        animate={bodyMotion}
+        transition={bodyTransition}
         aria-label="Anak kucing Cilukba, ketuk untuk menyapa"
         disabled={!interactive}
       >
         <AnimatePresence>
-          {(isJumping || petTick > 0) && petActive && (
+          {localMood !== null && (
             <motion.span
-              key={petTick}
+              key={tapTick}
               className="pp-kitten-hearts"
               initial={{ opacity: 0, y: 6, scale: 0.5 }}
               animate={{ opacity: [0, 1, 1, 0], y: -20, scale: 1.15 }}
@@ -91,206 +570,12 @@ export function KittenBuddy3D({
               transition={{ duration: 0.85, ease: 'easeOut' }}
               aria-hidden="true"
             >
-              ✨💛
+              {floatingBadge}
             </motion.span>
           )}
         </AnimatePresence>
 
-        <svg
-          viewBox="0 0 140 140"
-          width={size}
-          height={size}
-          className="pp-kitten-svg"
-          aria-hidden="true"
-        >
-          <defs>
-            {/* Warm Milky-Apricot 3D Clay Fur */}
-            <radialGradient id={`${uid}-fur`} cx="35%" cy="24%" r="76%">
-              <stop offset="0%" stopColor="#FFFDF9" />
-              <stop offset="56%" stopColor="#FFE6C7" />
-              <stop offset="100%" stopColor="#E6AE7E" />
-            </radialGradient>
-            <radialGradient id={`${uid}-patch`} cx="38%" cy="28%" r="74%">
-              <stop offset="0%" stopColor="#FFBC7D" />
-              <stop offset="65%" stopColor="#F08A4B" />
-              <stop offset="100%" stopColor="#C96428" />
-            </radialGradient>
-            <radialGradient id={`${uid}-belly`} cx="40%" cy="25%" r="75%">
-              <stop offset="0%" stopColor="#FFFFFF" />
-              <stop offset="100%" stopColor="#FFF2E0" />
-            </radialGradient>
-            <radialGradient id={`${uid}-blush`} cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#FF88A3" stopOpacity="0.68" />
-              <stop offset="100%" stopColor="#FF88A3" stopOpacity="0" />
-            </radialGradient>
-            <radialGradient id={`${uid}-eye`} cx="50%" cy="72%" r="58%">
-              <stop offset="0%" stopColor={isGirl ? '#695AA6' : '#3B6496'} />
-              <stop offset="58%" stopColor="#172033" />
-              <stop offset="100%" stopColor="#0E1424" />
-            </radialGradient>
-            <linearGradient id={`${uid}-collar`} x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor={collarTop} />
-              <stop offset="100%" stopColor={collarBot} />
-            </linearGradient>
-            <radialGradient id={`${uid}-bell`} cx="34%" cy="26%" r="72%">
-              <stop offset="0%" stopColor="#FFF8C4" />
-              <stop offset="58%" stopColor="#FFD166" />
-              <stop offset="100%" stopColor="#D9820B" />
-            </radialGradient>
-          </defs>
-
-          {/* Soft 2.5D Contact Ground Shadow */}
-          <ellipse
-            cx="70"
-            cy="128"
-            rx={isJumping ? 22 : 32}
-            ry={isJumping ? 5 : 7}
-            fill="#0F1E36"
-            opacity={isJumping ? '0.1' : '0.16'}
-          />
-
-          {/* Swishing Curled Kitten Tail */}
-          <g className="pp-kitten-tail" style={{ transformOrigin: '96px 104px' }}>
-            <path
-              d="M96 106C116 104 126 88 120 74C116 65 106 68 109 77C112 85 105 94 94 96Z"
-              fill={`url(#${uid}-patch)`}
-            />
-            <circle cx="115" cy="72" r="5" fill="#FFFDF9" opacity="0.92" />
-          </g>
-
-          {/* Plump Sitting Kitten Body + Gentle Breathing */}
-          <g className="pp-chibi-breathe">
-            {/* Back little paws */}
-            <ellipse cx="52" cy="119" rx="12" ry="9" fill={`url(#${uid}-fur)`} />
-            <ellipse cx="88" cy="119" rx="12" ry="9" fill={`url(#${uid}-fur)`} />
-            <ellipse cx="52" cy="121" rx="5.5" ry="3.5" fill="#FFB8C8" opacity="0.7" />
-            <ellipse cx="88" cy="121" rx="5.5" ry="3.5" fill="#FFB8C8" opacity="0.7" />
-
-            {/* Chubby Round Torso */}
-            <ellipse cx="70" cy="100" rx="31" ry="26" fill={`url(#${uid}-fur)`} />
-            <ellipse cx="70" cy="105" rx="19" ry="16" fill={`url(#${uid}-belly)`} />
-
-            {/* Front Left Paw */}
-            <motion.ellipse
-              cx="45"
-              cy={isJumping ? 84 : 102}
-              rx="10"
-              ry="13"
-              transform={isJumping ? 'rotate(-36 45 84)' : 'rotate(16 45 102)'}
-              fill={`url(#${uid}-fur)`}
-            />
-
-            {/* Front Right Paw (Waves Hello!) */}
-            <motion.g
-              className={isWaving ? 'pp-kitten-wave' : ''}
-              style={{ transformOrigin: '94px 98px' }}
-            >
-              <ellipse
-                cx="97"
-                cy={isWaving ? 84 : 102}
-                rx="10"
-                ry="13"
-                transform={isWaving ? 'rotate(36 97 84)' : 'rotate(-16 97 102)'}
-                fill={`url(#${uid}-fur)`}
-              />
-              {isWaving && <circle cx="99" cy="80" r="4" fill="#FFB8C8" opacity="0.85" />}
-            </motion.g>
-
-            {/* Petit Planet Collar + Golden Bell */}
-            <path
-              d="M46 84Q70 96 94 84"
-              stroke={`url(#${uid}-collar)`}
-              strokeWidth="8.5"
-              strokeLinecap="round"
-              fill="none"
-            />
-            <circle cx="70" cy="94" r="7.5" fill={`url(#${uid}-bell)`} />
-            <ellipse cx="67.5" cy="91.5" rx="2.6" ry="1.4" fill="#FFFFFF" opacity="0.72" />
-
-            {/* Wiggling Rounded Kitten Ears */}
-            <g className="pp-kitten-ear-l" style={{ transformOrigin: '42px 44px' }}>
-              <path d="M28 52C22 28 28 15 39 17C48 19 56 30 56 42Z" fill={`url(#${uid}-patch)`} />
-              <path d="M33 44C30 31 33 24 39 25C44 26 49 33 49 41Z" fill="#FFB8C8" />
-            </g>
-            <g className="pp-kitten-ear-r" style={{ transformOrigin: '98px 44px' }}>
-              <path d="M112 52C118 28 112 15 101 17C92 19 84 30 84 42Z" fill={`url(#${uid}-patch)`} />
-              <path d="M107 44C110 31 107 24 101 25C96 26 91 33 91 41Z" fill="#FFB8C8" />
-            </g>
-
-            {/* Big Chubby Baby-Schema Kitten Head */}
-            <ellipse cx="70" cy="56" rx="44" ry="37" fill={`url(#${uid}-fur)`} />
-
-            {/* Cute Calico / Tabby Apricot Forehead Patch & Stripes */}
-            <path d="M50 22C62 17 78 17 90 22C84 33 76 35 70 35C64 35 56 33 50 22Z" fill={`url(#${uid}-patch)`} opacity="0.88" />
-            <path d="M70 21V31M62 23L64 30M78 23L76 30" stroke="#B9541C" strokeWidth="2.8" strokeLinecap="round" opacity="0.5" />
-
-            {/* Girl Tiny Cute Bow near ear (subtle gender sync!) */}
-            {isGirl && (
-              <g transform="translate(96, 30) rotate(20)">
-                <ellipse cx="-6" cy="0" rx="6" ry="4.2" fill="#F472B6" />
-                <ellipse cx="6" cy="0" rx="6" ry="4.2" fill="#F472B6" />
-                <circle cx="0" cy="0" r="3.4" fill="#FFD166" />
-              </g>
-            )}
-
-            {/* Glossy 3D Forehead Specular Highlight */}
-            <ellipse cx="52" cy="36" rx="12" ry="5" fill="#FFFFFF" opacity="0.55" transform="rotate(-18 52 36)" />
-
-            {/* Soft Rosy Blush Cheeks */}
-            <ellipse cx="40" cy="66" rx="10" ry="6.2" fill={`url(#${uid}-blush)`} />
-            <ellipse cx="100" cy="66" rx="10" ry="6.2" fill={`url(#${uid}-blush)`} />
-
-            {/* Expressive Kitten Eyes (Blink / Happy ^ ^ / Sleep) */}
-            {isSleeping ? (
-              <>
-                <path d="M44 57Q52 63 60 57" stroke="#3E2723" strokeWidth="3.4" strokeLinecap="round" fill="none" />
-                <path d="M80 57Q88 63 96 57" stroke="#3E2723" strokeWidth="3.4" strokeLinecap="round" fill="none" />
-                <text x="108" y="34" fontSize="14" fontWeight="800" fill="#6366F1" className="pp-anim-float-slow">z</text>
-                <text x="118" y="22" fontSize="11" fontWeight="800" fill="#818CF8" className="pp-anim-float-med">z</text>
-              </>
-            ) : isHappyEyes ? (
-              <>
-                <path d="M44 59Q52 48 60 59" stroke="#172033" strokeWidth="4" strokeLinecap="round" fill="none" />
-                <path d="M80 59Q88 48 96 59" stroke="#172033" strokeWidth="4" strokeLinecap="round" fill="none" />
-              </>
-            ) : (
-              <g className="pp-kitten-blink" style={{ transformOrigin: '70px 56px' }}>
-                <ellipse cx="52" cy="56" rx="9" ry="10.2" fill={`url(#${uid}-eye)`} />
-                <circle cx="48.8" cy="51.8" r="3.8" fill="#FFFFFF" />
-                <circle cx="55.2" cy="59.6" r="1.6" fill="#FFFFFF" opacity="0.88" />
-
-                <ellipse cx="88" cy="56" rx="9" ry="10.2" fill={`url(#${uid}-eye)`} />
-                <circle cx="84.8" cy="51.8" r="3.8" fill="#FFFFFF" />
-                <circle cx="91.2" cy="59.6" r="1.6" fill="#FFFFFF" opacity="0.88" />
-              </g>
-            )}
-
-            {/* Tiny Pink Triangle Button Nose + Cute :3 Mouth */}
-            <ellipse cx="70" cy="65" rx="4.4" ry="3.2" fill="#FF7A93" />
-            {isJumping ? (
-              <>
-                <path d="M61 69Q70 81 79 69Z" fill="#7D2D3B" />
-                <path d="M65 74Q70 78 75 74Q70 72 65 74Z" fill="#FF8FA3" />
-              </>
-            ) : (
-              <path
-                d="M70 68V71.5M70 71.5C66 75 61.5 74 60 71.5M70 71.5C74 75 78.5 74 80 71.5"
-                stroke="#6B3728"
-                strokeWidth="3"
-                strokeLinecap="round"
-                fill="none"
-              />
-            )}
-
-            {/* Cute Soft Whiskers */}
-            <g stroke="#B87A52" strokeWidth="2.4" strokeLinecap="round" opacity="0.65">
-              <line x1="18" y1="60" x2="31" y2="62" />
-              <line x1="19" y1="68" x2="31" y2="67" />
-              <line x1="122" y1="60" x2="109" y2="62" />
-              <line x1="121" y1="68" x2="109" y2="67" />
-            </g>
-          </g>
-        </svg>
+        {svgContent}
       </motion.button>
 
       {speech && (

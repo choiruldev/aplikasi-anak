@@ -90,6 +90,7 @@ const HighContrastCards = lazy(() => import('./activities/HighContrastCards.tsx'
 const JigsawPuzzle = lazy(() => import('./activities/JigsawPuzzle.tsx').then((m) => ({ default: m.JigsawPuzzle })));
 const MathPatterns = lazy(() => import('./activities/MathPatterns.tsx').then((m) => ({ default: m.MathPatterns })));
 const BusyBoard = lazy(() => import('./activities/BusyBoard.tsx').then((m) => ({ default: m.BusyBoard })));
+const KittenCare = lazy(() => import('./activities/KittenCare.tsx').then((m) => ({ default: m.KittenCare })));
 const MiniKitchen = lazy(() => import('./activities/MiniKitchen.tsx').then((m) => ({ default: m.MiniKitchen })));
 const NumberGarden = lazy(() => import('./activities/NumberGarden.tsx').then((m) => ({ default: m.NumberGarden })));
 const PeekabooAnimals = lazy(() => import('./activities/PeekabooAnimals.tsx').then((m) => ({ default: m.PeekabooAnimals })));
@@ -556,6 +557,15 @@ export function App(): JSX.Element {
             gender={settings.gender}
             nightMode={settings.nightMode}
             onComplete={(s) => handleActivityComplete('mini-kitchen', s)}
+          />
+        );
+      case 'kitten-care':
+        return (
+          <KittenCare
+            gender={settings.gender}
+            nightMode={settings.nightMode}
+            childName={settings.childName.trim() || 'Adik'}
+            onComplete={(s) => handleActivityComplete('kitten-care', s)}
           />
         );
     }
