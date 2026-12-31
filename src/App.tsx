@@ -519,7 +519,7 @@ export function App(): JSX.Element {
       case 'balloon':
         return <BalloonCatch onComplete={(s) => handleActivityComplete('balloon', s)} />;
       case 'words':
-        return <FirstWords onComplete={(s) => handleActivityComplete('words', s)} />;
+        return <FirstWords gender={settings.gender} onComplete={(s) => handleActivityComplete('words', s)} />;
       case 'body-emotions':
         return (
           <BodyEmotions
@@ -529,7 +529,7 @@ export function App(): JSX.Element {
           />
         );
       case 'size-sort':
-        return <SizeSorter onComplete={(s) => handleActivityComplete('size-sort', s)} />;
+        return <SizeSorter gender={settings.gender} onComplete={(s) => handleActivityComplete('size-sort', s)} />;
       case 'good-habits':
         return (
           <GoodHabits
@@ -539,9 +539,9 @@ export function App(): JSX.Element {
           />
         );
       case 'syllables':
-        return <SyllableBuilder onComplete={(s) => handleActivityComplete('syllables', s)} />;
+        return <SyllableBuilder gender={settings.gender} onComplete={(s) => handleActivityComplete('syllables', s)} />;
       case 'math-patterns':
-        return <MathPatterns onComplete={(s) => handleActivityComplete('math-patterns', s)} />;
+        return <MathPatterns gender={settings.gender} onComplete={(s) => handleActivityComplete('math-patterns', s)} />;
       case 'busy-board':
         return (
           <BusyBoard

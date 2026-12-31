@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { IconSpeaker, VisualStarMeter } from '../components/Art.tsx';
+import { KittenBuddy3D } from '../components/KittenBuddy3D.tsx';
 import { playBubblePop, playGentlePop, playSuccessChime, speakPhrase, stopVoice } from '../lib/audio.ts';
 import { fireConfetti, triggerHaptic } from '../lib/confetti.ts';
+import type { ChildGender } from '../lib/storage.ts';
 
 type WordCategory = 'Buah' | 'Rumah' | 'Kendaraan';
 
@@ -55,8 +57,10 @@ function buildWordChoices(target: WordCard): WordCard[] {
 }
 
 export function FirstWords({
+  gender = 'boy',
   onComplete
 }: {
+  gender?: ChildGender;
   onComplete: (stickerId: string) => void;
 }): JSX.Element {
   const [mode, setMode] = useState<'explore' | 'quiz'>('explore');
@@ -260,7 +264,12 @@ export function FirstWords({
             exit={{ opacity: 0, y: -10, scale: 0.97 }}
             transition={{ duration: 0.3, ease: 'easeOut' }}
           >
-            <h2 className="edu-prompt-title">{quizMsg}</h2>
+            <KittenBuddy3D
+              gender={gender}
+              size={68}
+              mood={quizMsg.startsWith('Betul') || quizMsg.startsWith('Great') || quizMsg.startsWith('Hebat') ? 'cheer' : 'curious'}
+              speech={quizMsg}
+            />
             <div className="edu-cards-grid is-three-col">
               {quizChoices.map((choice) => (
                 <motion.button

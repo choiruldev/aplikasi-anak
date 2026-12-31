@@ -12,8 +12,8 @@ import {
   Moon
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { CilukbaMascot2D } from '../components/CilukbaMascot2D.tsx';
 import { GameDiorama } from '../components/GameDiorama.tsx';
+import { KittenBuddy3D } from '../components/KittenBuddy3D.tsx';
 import { LottieSparkleBadge } from '../components/LottieSparkleBadge.tsx';
 import {
   AvatarIcon,
@@ -165,10 +165,10 @@ export function StimulasiTab({
         transition={{ duration: 0.24, ease: 'easeOut' }}
       >
         <div className="home-wsc-greeting-wrap">
-          <CilukbaMascot2D
-            childName={childName}
-            isNight={nightMode || greeting.period === 'night'}
-            size={64}
+          <KittenBuddy3D
+            gender={gender}
+            mood={nightMode || greeting.period === 'night' ? 'sleep' : 'wave'}
+            size={74}
           />
           <div className="home-wsc-greeting-text">
             <span className="home-wsc-kicker">

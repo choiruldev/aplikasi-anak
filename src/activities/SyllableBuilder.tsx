@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { IconSpeaker, VisualStarMeter } from '../components/Art.tsx';
+import { KittenBuddy3D } from '../components/KittenBuddy3D.tsx';
 import { playBubblePop, playSuccessChime, speakPhrase, stopVoice } from '../lib/audio.ts';
 import { fireConfetti, triggerHaptic } from '../lib/confetti.ts';
+import type { ChildGender } from '../lib/storage.ts';
 
 interface SyllableWord {
   first: string;
@@ -31,9 +33,11 @@ const SYLLABLE_WORDS: SyllableWord[] = [
 const EXTRA_PARTS = ['ka', 'ti', 'ro', 'mi', 'lu', 'na', 'po', 'de', 'ga'];
 
 export function SyllableBuilder({
-  onComplete
+  onComplete,
+  gender = 'boy'
 }: {
   onComplete: (stickerId: string) => void;
+  gender?: ChildGender;
 }): JSX.Element {
   const [idx, setIdx] = useState(0);
   const [selectedSecond, setSelectedSecond] = useState<string | null>(null);
@@ -158,7 +162,12 @@ export function SyllableBuilder({
             </div>
           </div>
 
-          <p className="game-mini-status">{feedback}</p>
+          <KittenBuddy3D
+            gender={gender}
+            size={66}
+            mood={selectedSecond === word.second ? 'cheer' : selectedSecond !== null ? 'curious' : 'happy'}
+            speech={feedback}
+          />
 
           <div className="syllable-choices-row">
             {choices.map((part) => (

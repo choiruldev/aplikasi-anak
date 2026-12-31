@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type JSX, type PointerEvent as ReactPointerEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AnimalIllustration } from '../components/Art.tsx';
+import { KittenBuddy3D, type KittenMood } from '../components/KittenBuddy3D.tsx';
 import {
   playBoingSound,
   playBubblePop,
@@ -50,8 +51,11 @@ export function BusyBoard({
   const [beadStep, setBeadStep] = useState(2);
   const [beadBounceTick, setBeadBounceTick] = useState(0);
   const [touchedToys, setTouchedToys] = useState<string[]>([]);
+  const [kittenMood, setKittenMood] = useState<KittenMood>('wave');
+  const [kittenSpeech, setKittenSpeech] = useState('Meong! Yuk ketuk mainannya!');
   const rewardedRef = useRef(false);
   const gearTimerRef = useRef<number | null>(null);
+  const moodTimerRef = useRef<number | null>(null);
 
   const rawUid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const uid = `bb25d-${rawUid}`;
@@ -61,8 +65,19 @@ export function BusyBoard({
     preloadAnimalSfx([...SURPRISE_ANIMALS]);
     return () => {
       if (gearTimerRef.current !== null) window.clearTimeout(gearTimerRef.current);
+      if (moodTimerRef.current !== null) window.clearTimeout(moodTimerRef.current);
     };
   }, []);
+
+  function reactKitten(nextMood: KittenMood, text: string): void {
+    setKittenMood(nextMood);
+    setKittenSpeech(text);
+    if (moodTimerRef.current !== null) window.clearTimeout(moodTimerRef.current);
+    moodTimerRef.current = window.setTimeout(() => {
+      moodTimerRef.current = null;
+      setKittenMood('idle');
+    }, 1500);
+  }
 
   function recordPlay(toyId: string): void {
     setTouchedToys((prev) => {
@@ -84,6 +99,7 @@ export function BusyBoard({
       const next = !prev;
       playNote(next ? 587.33 : 329.63, 0.16);
       if (next) setLampSparkTick((t) => t + 1);
+      reactKitten(next ? 'happy' : 'sleep', next ? 'Asyik! Lampu bintang menyala!' : 'Ssst... waktunya tidur nyenyak!');
       return next;
     });
     recordPlay('lamp');
@@ -95,6 +111,7 @@ export function BusyBoard({
       const next = !prev;
       playNote(next ? 349.23 : 523.25, 0.22);
       window.setTimeout(() => playNote(next ? 293.66 : 659.25, 0.22), 140);
+      reactKitten(next ? 'curious' : 'happy', next ? 'Wah, ada bulan & bintang!' : 'Pagi cerah, matahari tersenyum!');
       return next;
     });
     recordPlay('window');
@@ -104,6 +121,7 @@ export function BusyBoard({
     triggerHaptic('tap');
     setGearAngle((a) => a + 180);
     setGearTurbo(true);
+    reactKitten('cheer', 'Wuuush! Roda giginya berputar!');
     playNote(PENTATONIC_FREQS[Math.floor(Math.random() * PENTATONIC_FREQS.length)], 0.12);
     window.setTimeout(() => playNote(PENTATONIC_FREQS[3], 0.1), 130);
     if (gearTimerRef.current !== null) window.clearTimeout(gearTimerRef.current);
@@ -119,12 +137,14 @@ export function BusyBoard({
     if (drawerOpen) {
       playGentlePop();
       setDrawerOpen(false);
+      reactKitten('curious', 'Loh, sembunyi lagi! Buka yuk!');
     } else {
       const nextIdx = (surpriseIdx + 1) % SURPRISE_ANIMALS.length;
       setSurpriseIdx(nextIdx);
       setDrawerOpen(true);
       playBoingSound();
       playRealAnimalSfx(SURPRISE_ANIMALS[nextIdx]);
+      reactKitten('cheer', 'Cilukbaa! Ada teman keluar!');
     }
     recordPlay('drawer');
   }
@@ -134,6 +154,7 @@ export function BusyBoard({
     setBellTick((t) => t + 1);
     playNote(659.25, 0.2);
     window.setTimeout(() => playNote(523.25, 0.28), 165);
+    reactKitten('happy', 'Ding-dong! Suara bel merdu!');
     recordPlay('bell');
   }
 
@@ -143,6 +164,7 @@ export function BusyBoard({
     setBeadBounceTick((t) => t + 1);
     playBubblePop(320 + step * 75);
     playNote(PENTATONIC_FREQS[step], 0.18);
+    reactKitten('happy', 'Boing! Bola pelangi melompat!');
     recordPlay('beads');
   }
 
@@ -162,9 +184,9 @@ export function BusyBoard({
       className={`pp-bb25-board ${isGirl ? 'is-lavender' : ''} ${nightMode ? 'is-night' : ''}`}
       aria-label="Papan Sibuk 2.5D Montessori"
     >
-      {/* Top Wooden Rail Header */}
+      {/* Top Wooden Rail Header with Living Baby Kitten Guide */}
       <div className="pp-bb25-header">
-        <span className="pp-bb25-kicker">✨ Ketuk &amp; mainkan semua mainan 2.5D!</span>
+        <KittenBuddy3D mood={kittenMood} size={64} gender={gender} speech={kittenSpeech} />
         <span className="pp-busyboard-dots" aria-label={`${touchedToys.length} dari 6 mainan dicoba`}>
           {[0, 1, 2, 3, 4, 5].map((idx) => (
             <span key={idx} className={`pp-bb-dot ${idx < touchedToys.length ? 'is-lit' : ''}`} />

@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, useState, type JSX } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { IconSpeaker, VisualStarMeter } from '../components/Art.tsx';
+import { KittenBuddy3D } from '../components/KittenBuddy3D.tsx';
 import { playBubblePop, playGentlePop, playSuccessChime, speakPhrase, stopVoice } from '../lib/audio.ts';
 import { fireConfetti, triggerHaptic } from '../lib/confetti.ts';
+import type { ChildGender } from '../lib/storage.ts';
 
 type ObjKind = 'elephant' | 'mouse' | 'watermelon' | 'cherry' | 'bus' | 'bike' | 'tree' | 'flower' | 'house' | 'cup';
 
@@ -198,8 +200,10 @@ function shuffleOrderItems(): typeof ORDER_SIZES {
 }
 
 export function SizeSorter({
+  gender = 'boy',
   onComplete
 }: {
+  gender?: ChildGender;
   onComplete: (stickerId: string) => void;
 }): JSX.Element {
   const [level, setLevel] = useState<'compare' | 'order'>('compare');
@@ -385,7 +389,12 @@ export function SizeSorter({
             <h2 className="edu-prompt-title">
               Mana yang lebih <span>{current.ask.toUpperCase()}</span>?
             </h2>
-            <p className="game-mini-status">{feedback}</p>
+            <KittenBuddy3D
+              gender={gender}
+              size={66}
+              mood={feedback.startsWith('Betul') || feedback.startsWith('Hebat') ? 'cheer' : 'curious'}
+              speech={feedback}
+            />
             <div className="size-choice-row">
               <motion.button
                 type="button"
@@ -419,7 +428,12 @@ export function SizeSorter({
             style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'inherit' }}
           >
             <h2 className="edu-prompt-title">Ketuk urutan: <span>Kecil → Sedang → Besar</span></h2>
-            <p className="game-mini-status">{feedback}</p>
+            <KittenBuddy3D
+              gender={gender}
+              size={66}
+              mood={feedback.startsWith('Urutan') || feedback.startsWith('Hebat') ? 'cheer' : 'curious'}
+              speech={feedback}
+            />
             <div className="order-three-row">
               {scrambledOrder.map((item) => {
                 const done = pickedOrder.includes(item.id);
